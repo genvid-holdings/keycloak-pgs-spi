@@ -8,8 +8,6 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.provider.ProviderConfigProperty;
 
-import software.amazon.awssdk.core.SdkSystemSetting;
-
 import java.util.List;
 
 public class PGSAuthenticatorFactory implements AuthenticatorFactory {
@@ -63,8 +61,8 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
     @Override
     public Authenticator create(KeycloakSession session) {
         System.out.println("PGSAuthenticatorFactory1");
-        String classpath = System.getProperty("java.class.path");
-        System.out.println("Classpath: " + classpath);
+        // String classpath = System.getProperty("java.class.path");
+        // System.out.println("Classpath: " + classpath);
         return new PGSAuthenticator(session);
     }
 
