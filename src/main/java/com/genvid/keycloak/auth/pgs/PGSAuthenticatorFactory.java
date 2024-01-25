@@ -60,9 +60,6 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        System.out.println("PGSAuthenticatorFactory1");
-        // String classpath = System.getProperty("java.class.path");
-        // System.out.println("Classpath: " + classpath);
         return new PGSAuthenticator(session);
     }
 
