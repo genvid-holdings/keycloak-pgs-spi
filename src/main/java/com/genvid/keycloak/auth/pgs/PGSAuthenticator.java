@@ -1,5 +1,8 @@
 package com.genvid.keycloak.auth.pgs;
 
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -17,7 +20,30 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 
+import com.google.api.client.auth.oauth2.BearerToken;
+import com.google.api.client.auth.oauth2.Credential;
+import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
+import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
+import com.genvid.keycloak.auth.pgs.model.Player;
+import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
+import com.google.api.client.http.HttpExecuteInterceptor;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
+import com.google.api.client.http.HttpRequest;
+
+import javax.servlet.http.HttpServletResponse;
+
 public class PGSAuthenticator implements Authenticator {
+
+    // In-memory storage of the players. This is used to make the
+    // sample more simple by not having additional dependencies on persistence.
+    // In an actual server side application, you'll want to persist this objects
+    // in some sort of datastore.
+    private static HashMap<String, Player> playerMap = new HashMap<>();
+
+    // Static HTTP transport factory used by the API to communicate with the
+    // Game Services API.
+    private static NetHttpTransport HTTPTransport = new NetHttpTransport();
 
     private static final Logger LOG = Logger.getLogger(PGSAuthenticator.class);
 
@@ -29,7 +55,10 @@ public class PGSAuthenticator implements Authenticator {
 
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
 
-        String playerID = queryParams.getFirst("pgs_player_id");
+        // String playerID = queryParams.getFirst("pgs_player_id");
+        String playerID = "a_847686360009856466";
+        String auth = "4/0AfJohXkzV0PsxWLFlm8jyVyxc821Og26hY8ravhoqIGF6Iq6qIdcaN-YT4u25SGksmU55g";
+
         if (playerID == null || playerID == "") {
             context.attempted();
             return;
@@ -38,6 +67,11 @@ public class PGSAuthenticator implements Authenticator {
         LOG.infof("PlayerID from request %s", playerID);
         LOG.infof("authcode from request %s", playerID);
         KeycloakSession session = context.getSession();
+
+        // Check authentication Code
+        Player player = new Player();
+        player.setPlayerId(playerID);
+        exchangeAuthCode(auth, player);
 
         RealmModel realm = context.getRealm();
         String userId = this.getUserIdByPlayerID(playerID);
@@ -110,7 +144,112 @@ public class PGSAuthenticator implements Authenticator {
         Map<String, AttributeValue> item = getItemResponse.item();
         if (item != null && !item.isEmpty()) {
             return item.get("userID").s();
+
         }
         return "";
     }
+
+    private void savePlayer(Player player) {
+        playerMap.put(player.getPlayerId(), player);
+    }
+
+    /**
+     * Exchanges the authcode for an access token credential. The credential
+     * is the associated with the given player.
+     *
+     * @param authCode - the non-null authcode passed from the client.
+     * @param player   - the player object which the given authcode is
+     *                 associated with.
+     * @return the HTTP response code indicating the outcome of the exchange.
+     */
+    private int exchangeAuthCode(String authCode, Player player) {
+        try {
+
+            // The client_secret.json file is downloaded from the Google API
+            // console. This is used to identify your web application. The
+            // contents of this file should not be shared.
+            //
+            File secretFile = new File("client_secret.json");
+
+            // If we don't have the file, we can't access any APIs, so return
+            // an error.
+            if (!secretFile.exists()) {
+                System.out.println("Secret file : " + secretFile
+                        .getAbsolutePath() + "  does not exist!");
+                return HttpServletResponse.SC_FORBIDDEN;
+            }
+
+            GoogleClientSecrets clientSecrets = GoogleClientSecrets.load(
+                    GsonFactory.getDefaultInstance(), new FileReader(secretFile));
+
+            // Extract the application id of the game from the client id.
+            String applicationId = extractApplicationId(clientSecrets
+                    .getDetails().getClientId());
+
+            GoogleTokenResponse tokenResponse = new GoogleAuthorizationCodeTokenRequest(
+                    HTTPTransport,
+                    GsonFactory.getDefaultInstance(),
+                    "https://oauth2.googleapis.com/token",
+                    clientSecrets.getDetails().getClientId(),
+                    clientSecrets.getDetails().getClientSecret(),
+                    authCode,
+                    "")
+                    .execute();
+
+            System.out.println("hasRefresh == " + (tokenResponse.getRefreshToken() != null));
+            System.out.println("Exchanging authCode: " + authCode + " for token");
+            Credential credential = new Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
+                    .setJsonFactory(com.google.api.client.json.gson.GsonFactory.getDefaultInstance())
+                    .setTransport(HTTPTransport)
+                    .setTokenServerEncodedUrl("https://www.googleapis.com/oauth2/v4/token")
+                    .setClientAuthentication(new HttpExecuteInterceptor() {
+                        @Override
+                        public void intercept(HttpRequest request)
+                                throws IOException {
+                        }
+                    })
+                    .build()
+                    .setFromTokenResponse(tokenResponse);
+
+            player.setCredential(credential);
+
+            // Now that we have a credential, we can access the Games API.
+            PlayGamesAPI api = new PlayGamesAPI(player, applicationId,
+                    HTTPTransport, GsonFactory.getDefaultInstance());
+
+            // Call the verify method, which checks that the access token has
+            // access to the Games API, and that the player id used by the
+            // client matches the playerId associated with the accessToken.
+            boolean ok = api.verifyPlayer();
+
+            // Call a Games API on the server.
+            if (ok) {
+                ok = api.updatePlayerInfo();
+                if (ok) {
+                    // persist the player.
+                    savePlayer(api.getPlayer());
+                }
+            }
+
+            return ok ? HttpServletResponse.SC_OK : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+    }
+
+    /**
+     * Small helper function to parse the client id string and extract the
+     * application Id to use with the Games API.
+     *
+     * @param clientId - the client id for the web app.
+     * @return the applicationId, or empty string if a problem.
+     */
+    private String extractApplicationId(String clientId) {
+        // Grab the digits before the -.
+        int idx = clientId.indexOf("-");
+        return (idx > 0) ? clientId.substring(0, idx) : "";
+    }
+
 }
