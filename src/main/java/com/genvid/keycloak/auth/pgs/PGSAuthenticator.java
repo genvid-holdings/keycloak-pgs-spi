@@ -28,7 +28,10 @@ import com.genvid.keycloak.auth.pgs.model.Player;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.google.api.client.http.HttpExecuteInterceptor;
 import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
+import com.google.api.services.games.Games;
+import com.google.api.services.games.model.ApplicationVerifyResponse;
 import com.google.api.client.http.HttpRequest;
 
 import javax.servlet.http.HttpServletResponse;
@@ -57,7 +60,7 @@ public class PGSAuthenticator implements Authenticator {
 
         // String playerID = queryParams.getFirst("pgs_player_id");
         String playerID = "a_847686360009856466";
-        String auth = "4/0AfJohXkzV0PsxWLFlm8jyVyxc821Og26hY8ravhoqIGF6Iq6qIdcaN-YT4u25SGksmU55g";
+        String auth = "4/0AfJohXnMuJxKgQV6kuqo8E14MLP5kk7ac__mubqUByCL4HEqUSNPtlE-xKyPE7mIyZG6xA";
 
         if (playerID == null || playerID == "") {
             context.attempted();
@@ -213,23 +216,11 @@ public class PGSAuthenticator implements Authenticator {
 
             player.setCredential(credential);
 
-            // Now that we have a credential, we can access the Games API.
-            PlayGamesAPI api = new PlayGamesAPI(player, applicationId,
-                    HTTPTransport, GsonFactory.getDefaultInstance());
-
-            // Call the verify method, which checks that the access token has
+              // Call the verify method, which checks that the access token has
             // access to the Games API, and that the player id used by the
             // client matches the playerId associated with the accessToken.
-            boolean ok = api.verifyPlayer();
-
-            // Call a Games API on the server.
-            if (ok) {
-                ok = api.updatePlayerInfo();
-                if (ok) {
-                    // persist the player.
-                    savePlayer(api.getPlayer());
-                }
-            }
+            boolean ok = verifyPlayer(player, applicationId,
+                HTTPTransport, GsonFactory.getDefaultInstance());
 
             return ok ? HttpServletResponse.SC_OK : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
 
@@ -252,4 +243,19 @@ public class PGSAuthenticator implements Authenticator {
         return (idx > 0) ? clientId.substring(0, idx) : "";
     }
 
+    public boolean verifyPlayer(Player player, String applicationId, NetHttpTransport
+            transport, JsonFactory jsonFactory) throws IOException {
+        Games gamesAPI = new Games(transport, jsonFactory, player.getCredential());
+        
+        ApplicationVerifyResponse resp = gamesAPI.applications().verify(applicationId).execute();
+        
+        if (player.getPlayerId().equals(resp.getPlayerId()) ||
+                player.getAltPlayerId().equals(resp.getAlternatePlayerId())) {
+            player.setAltPlayerId(resp.getAlternatePlayerId());
+        
+            return true;
+        }
+
+        return false;
+    }
 }

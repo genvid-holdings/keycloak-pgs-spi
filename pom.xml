@@ -50,7 +50,7 @@
               <goal>copy-dependencies</goal>
             </goals>
             <configuration>
-              <outputDirectory>/Users/jaide/genvid/tnr-keycloak-server/providers</outputDirectory>
+              <outputDirectory>/Users/jaide/genvid/tnr-keycloak-server/providers/deps</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>false</overWriteSnapshots>
               <overWriteIfNewer>true</overWriteIfNewer>
