@@ -65,7 +65,7 @@ public class PGSAuthenticator implements Authenticator {
                 .build();
         try {
             dynamoDbClient.describeTable(DescribeTableRequest.builder().tableName("kc_pgs_players").build());
-            return this.getItem(dynamoDbClient);
+            return this.getItem(dynamoDbClient, playerID);
         } catch (ResourceNotFoundException e) {
             LOG.errorf("Expected dynamodb resource does not exist in the current AWS environment %s", e.getMessage());
             return ""; // Table does not exist
@@ -94,11 +94,11 @@ public class PGSAuthenticator implements Authenticator {
     public void close() {
     }
 
-    private String getItem(DynamoDbClient dynamoDbClient) {
+    private String getItem(DynamoDbClient dynamoDbClient, String playerID) {
         Map<String, AttributeValue> key = new HashMap<>();
 
-        key.put("playerID", AttributeValue.builder().s("1").build());
-        key.put("gamePlayerID", AttributeValue.builder().s("2").build());
+        key.put("playerID", AttributeValue.builder().s(playerID).build());
+        key.put("gamePlayerID", AttributeValue.builder().s(playerID).build());
 
         GetItemRequest getItemRequest = GetItemRequest.builder()
                 .tableName("kc_pgs_players")
