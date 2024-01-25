@@ -37,13 +37,6 @@ import com.google.api.client.http.HttpRequest;
 import javax.servlet.http.HttpServletResponse;
 
 public class PGSAuthenticator implements Authenticator {
-
-    // In-memory storage of the players. This is used to make the
-    // sample more simple by not having additional dependencies on persistence.
-    // In an actual server side application, you'll want to persist this objects
-    // in some sort of datastore.
-    private static HashMap<String, Player> playerMap = new HashMap<>();
-
     // Static HTTP transport factory used by the API to communicate with the
     // Game Services API.
     private static NetHttpTransport HTTPTransport = new NetHttpTransport();
@@ -60,7 +53,7 @@ public class PGSAuthenticator implements Authenticator {
 
         // String playerID = queryParams.getFirst("pgs_player_id");
         String playerID = "a_847686360009856466";
-        String auth = "4/0AfJohXnMuJxKgQV6kuqo8E14MLP5kk7ac__mubqUByCL4HEqUSNPtlE-xKyPE7mIyZG6xA";
+        String auth = "4/0AfJohXkBxI1W8rAJXBpVdTDpLxtvGMa7HNDdHJEucEAlPG0NcLdIR2ro7U_fbgEBchd_BA";
 
         if (playerID == null || playerID == "") {
             context.attempted();
@@ -152,10 +145,6 @@ public class PGSAuthenticator implements Authenticator {
         return "";
     }
 
-    private void savePlayer(Player player) {
-        playerMap.put(player.getPlayerId(), player);
-    }
-
     /**
      * Exchanges the authcode for an access token credential. The credential
      * is the associated with the given player.
@@ -216,7 +205,7 @@ public class PGSAuthenticator implements Authenticator {
 
             player.setCredential(credential);
 
-              // Call the verify method, which checks that the access token has
+            // Call the verify method, which checks that the access token has
             // access to the Games API, and that the player id used by the
             // client matches the playerId associated with the accessToken.
             boolean ok = verifyPlayer(player, applicationId,
@@ -227,6 +216,7 @@ public class PGSAuthenticator implements Authenticator {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        
         return HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
     }
 
@@ -249,10 +239,7 @@ public class PGSAuthenticator implements Authenticator {
         
         ApplicationVerifyResponse resp = gamesAPI.applications().verify(applicationId).execute();
         
-        if (player.getPlayerId().equals(resp.getPlayerId()) ||
-                player.getAltPlayerId().equals(resp.getAlternatePlayerId())) {
-            player.setAltPlayerId(resp.getAlternatePlayerId());
-        
+        if (player.getPlayerId().equals(resp.getPlayerId())) {       
             return true;
         }
 
