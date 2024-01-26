@@ -29,19 +29,20 @@ public class PGSAuthenticator implements Authenticator {
 
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
 
-        String playerID = queryParams.getFirst("player_id");
+        String playerID = queryParams.getFirst("pgs_player_id");
         if (playerID == null || playerID == "") {
             context.attempted();
             return;
         }
 
-        LOG.debugf("PlayerID from request", playerID);
+        LOG.infof("PlayerID from request %s", playerID);
+        LOG.infof("authcode from request %s", playerID);
         KeycloakSession session = context.getSession();
 
         RealmModel realm = context.getRealm();
         String userId = this.getUserIdByPlayerID(playerID);
         if (userId == "") {
-            LOG.infof("PlayerID is not linked", playerID);
+            LOG.infof("PlayerID is not linked %s", playerID);
             context.attempted();
             return;
 
