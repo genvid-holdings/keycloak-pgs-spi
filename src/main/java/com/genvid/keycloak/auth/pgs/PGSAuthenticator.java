@@ -69,7 +69,8 @@ public class PGSAuthenticator implements Authenticator {
         Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(auth, player);
 
         if (auth_error.isPresent()) {
-            context.failure(auth_error.get());
+            LOG.info("PGS Login not successful");
+            context.attempted();
             return;
         }
 
