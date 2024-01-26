@@ -32,9 +32,9 @@ import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.games.Games;
 import com.google.api.services.games.model.ApplicationVerifyResponse;
+import com.google.common.base.Optional;
 import com.google.api.client.http.HttpRequest;
 
-import javax.servlet.http.HttpServletResponse;
 
 public class PGSAuthenticator implements Authenticator {
     // Static HTTP transport factory used by the API to communicate with the
@@ -51,9 +51,8 @@ public class PGSAuthenticator implements Authenticator {
 
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
 
-        // String playerID = queryParams.getFirst("pgs_player_id");
-        String playerID = "a_847686360009856466";
-        String auth = "4/0AfJohXkBxI1W8rAJXBpVdTDpLxtvGMa7HNDdHJEucEAlPG0NcLdIR2ro7U_fbgEBchd_BA";
+        String playerID = queryParams.getFirst("pgs_player_id");
+        String auth = queryParams.getFirst("pgs_auth");
 
         if (playerID == null || playerID == "") {
             context.attempted();
@@ -67,7 +66,12 @@ public class PGSAuthenticator implements Authenticator {
         // Check authentication Code
         Player player = new Player();
         player.setPlayerId(playerID);
-        exchangeAuthCode(auth, player);
+        Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(auth, player);
+
+        if (auth_error.isPresent()) {
+            context.failure(auth_error.get());
+            return;
+        }
 
         RealmModel realm = context.getRealm();
         String userId = this.getUserIdByPlayerID(playerID);
@@ -152,9 +156,9 @@ public class PGSAuthenticator implements Authenticator {
      * @param authCode - the non-null authcode passed from the client.
      * @param player   - the player object which the given authcode is
      *                 associated with.
-     * @return the HTTP response code indicating the outcome of the exchange.
+     * @return the AuthenticationFlowError indicating the outcome of the exchange.
      */
-    private int exchangeAuthCode(String authCode, Player player) {
+    private Optional<AuthenticationFlowError> exchangeAuthCode(String authCode, Player player) {
         try {
 
             // The client_secret.json file is downloaded from the Google API
@@ -168,7 +172,8 @@ public class PGSAuthenticator implements Authenticator {
             if (!secretFile.exists()) {
                 System.out.println("Secret file : " + secretFile
                         .getAbsolutePath() + "  does not exist!");
-                return HttpServletResponse.SC_FORBIDDEN;
+                
+                return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
             }
 
             GoogleClientSecrets clientSecrets = GoogleClientSecrets.load(
@@ -205,19 +210,18 @@ public class PGSAuthenticator implements Authenticator {
 
             player.setCredential(credential);
 
-            // Call the verify method, which checks that the access token has
-            // access to the Games API, and that the player id used by the
-            // client matches the playerId associated with the accessToken.
             boolean ok = verifyPlayer(player, applicationId,
                 HTTPTransport, GsonFactory.getDefaultInstance());
 
-            return ok ? HttpServletResponse.SC_OK : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+            System.out.println("PGS verification success: Player_id " + player.getPlayerId());
+            
+            return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
 
         } catch (IOException e) {
             e.printStackTrace();
         }
         
-        return HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+        return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
     }
 
     /**
@@ -233,7 +237,19 @@ public class PGSAuthenticator implements Authenticator {
         return (idx > 0) ? clientId.substring(0, idx) : "";
     }
 
-    public boolean verifyPlayer(Player player, String applicationId, NetHttpTransport
+    /**
+     * Checks that the access token has access to the Games API, and that 
+     * the player id used by the client matches the playerId associated 
+     * with the accessToken.
+     * 
+     * @param player
+     * @param applicationId
+     * @param transport
+     * @param jsonFactory
+     * @return
+     * @throws IOException
+     */
+    private boolean verifyPlayer(Player player, String applicationId, NetHttpTransport
             transport, JsonFactory jsonFactory) throws IOException {
         Games gamesAPI = new Games(transport, jsonFactory, player.getCredential());
         
