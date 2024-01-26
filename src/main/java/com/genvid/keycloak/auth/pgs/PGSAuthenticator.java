@@ -29,19 +29,20 @@ public class PGSAuthenticator implements Authenticator {
 
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
 
-        String playerID = queryParams.getFirst("player_id");
+        String playerID = queryParams.getFirst("pgs_player_id");
         if (playerID == null || playerID == "") {
             context.attempted();
             return;
         }
 
-        LOG.debugf("PlayerID from request", playerID);
+        LOG.infof("PlayerID from request %s", playerID);
+        LOG.infof("authcode from request %s", playerID);
         KeycloakSession session = context.getSession();
 
         RealmModel realm = context.getRealm();
         String userId = this.getUserIdByPlayerID(playerID);
         if (userId == "") {
-            LOG.infof("PlayerID is not linked", playerID);
+            LOG.infof("PlayerID is not linked %s", playerID);
             context.attempted();
             return;
 
@@ -65,7 +66,7 @@ public class PGSAuthenticator implements Authenticator {
                 .build();
         try {
             dynamoDbClient.describeTable(DescribeTableRequest.builder().tableName("kc_pgs_players").build());
-            return this.getItem(dynamoDbClient);
+            return this.getItem(dynamoDbClient, playerID);
         } catch (ResourceNotFoundException e) {
             LOG.errorf("Expected dynamodb resource does not exist in the current AWS environment %s", e.getMessage());
             return ""; // Table does not exist
@@ -94,11 +95,11 @@ public class PGSAuthenticator implements Authenticator {
     public void close() {
     }
 
-    private String getItem(DynamoDbClient dynamoDbClient) {
+    private String getItem(DynamoDbClient dynamoDbClient, String playerID) {
         Map<String, AttributeValue> key = new HashMap<>();
 
-        key.put("playerID", AttributeValue.builder().s("1").build());
-        key.put("gamePlayerID", AttributeValue.builder().s("2").build());
+        key.put("playerID", AttributeValue.builder().s(playerID).build());
+        key.put("gamePlayerID", AttributeValue.builder().s(playerID).build());
 
         GetItemRequest getItemRequest = GetItemRequest.builder()
                 .tableName("kc_pgs_players")
