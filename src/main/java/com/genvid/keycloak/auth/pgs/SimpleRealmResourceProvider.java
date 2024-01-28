@@ -18,7 +18,6 @@ public class SimpleRealmResourceProvider implements RealmResourceProvider {
     public Object getResource() {
         KeycloakContext context = session.getContext();
         RealmModel realm = context.getRealm();
-        System.out.println("PGS In ping");
         EventBuilder event = new EventBuilder(realm, session, context.getConnection());
 
         return new SimpleRealmResource(session, event);
