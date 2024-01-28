@@ -5,7 +5,7 @@
 >
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
-    <artifactId>pgs-authenticator</artifactId>
+    <artifactId>pgs-device</artifactId>
     <version>0.0.1</version>
     <name>PGS Identity Provider</name>
     <description>PGS  Authenticator Keycloak</description>
@@ -84,6 +84,13 @@
             <version>${keycloak.version}</version>
         </dependency>
             
+      <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-services</artifactId>
+            <version>21.0.1</version>
+            <scope>provided</scope>
+        </dependency>
+
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>dynamodb</artifactId>
@@ -116,6 +123,7 @@
             <version>23.0.0</version>
         </dependency>          -->
     
+
     </dependencies>
 
 </project>
