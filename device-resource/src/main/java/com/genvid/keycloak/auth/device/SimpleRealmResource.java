@@ -37,13 +37,18 @@ import javax.ws.rs.QueryParam;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.net.URL;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.StringJoiner;
+import java.util.Optional;
 import java.net.URLEncoder;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * {@code
@@ -61,10 +66,15 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
     this.token = Tokens.getAccessToken(session);
   }
 
+  public static class AuthDeviceResponse {
+    public String Code;
+  }
+
   @GET
   @Path("device")
   @Produces(MediaType.APPLICATION_JSON)
-  public Response device(@QueryParam("pgs_player_id") String pgs_player_id,
+  public Response device(
+      @QueryParam("pgs_player_id") String pgs_player_id,
       @QueryParam("client_id") String client_id,
       @QueryParam("scope") String scope,
       @QueryParam("redirect_uri") String redirect_uri,
@@ -82,22 +92,49 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
 
     HttpClient httpClient = HttpClient.newHttpClient();
     Map<String, String> requestBodyParams = new HashMap<>();
-    requestBodyParams.put("pgs_player_id", pgs_player_id);
-    requestBodyParams.put("client_id", client_id);
-    requestBodyParams.put("code_challenge", code_challenge);
-    requestBodyParams.put("code_challenge_method", code_challenge_method);
+    if (pgs_player_id != null) {
+      System.out.println("player not null" + pgs_player_id);
+      requestBodyParams.put("pgs_player_id", pgs_player_id);
+    } else {
+      System.err.println("player is null");
+    }
+    if (client_id != null) {
+      System.out.println("client_id not null" + client_id);
+      requestBodyParams.put("client_id", client_id);
+    }
+    if (code_challenge != null) {
+      System.out.println("code_challenge not null" + code_challenge);
+      requestBodyParams.put("code_challenge", code_challenge);
+    }
+    if (code_challenge_method != null) {
+      System.out.println("code_challenge_method not null" + code_challenge_method);
+      requestBodyParams.put("code_challenge_method", code_challenge_method);
+    }
+
     requestBodyParams.put("redirect_uri",
         "http://localhost:8080/realms/MILE/auth-custom/callback");
     // requestBodyParams.put("redirect_uri", redirect_uri);
     requestBodyParams.put("response_type", response_type);
-    requestBodyParams.put("state", state);
+    System.out.println("response_type" + response_type);
+    if (state != null) {
+      requestBodyParams.put("state", state);
+      System.out.println("state" + state);
+    }
     requestBodyParams.put("response_mode", response_mode);
+    System.out.println("after response_mode");
     requestBodyParams.put("scope", "openid");
-    requestBodyParams.put("nonce", nonce);
+    if (nonce != null) {
+      requestBodyParams.put("nonce", nonce);
+    }
 
+    System.out.println("before buildRequestBody");
     String requestBody = buildRequestBody(requestBodyParams);
+    System.out.println("after buildRequestBody");
     String endpoint = "http://localhost:8080/realms/MILE/protocol/openid-connect/auth";
+
+    System.out.println("before appendQueryParameters");
     endpoint = appendQueryParameters(endpoint, requestBodyParams);
+    System.out.println("after appendQueryParameters");
 
     HttpRequest request = HttpRequest.newBuilder()
         .uri(URI.create(endpoint))
@@ -107,14 +144,27 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
 
     // Send the request and handle the response
     try {
-      String response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
       System.out.println("StatusCode" + response.statusCode());
       if (response.statusCode() == 302) {
         // Successful response
-        String newLocation = response.headers().firstValue("Location");
-        System.out.println("newLocation: " + newLocation);
-        return Response.status(302)
-            .entity(response.body())
+        Optional<String> newLocation = response.headers().firstValue("Location");
+        String code = "";
+        if (newLocation.isPresent()) {
+          System.out.println("newLocation: " + newLocation.get());
+          code = getCodeFromUrl(newLocation.get());
+        } else {
+          System.out.println("newLocation: empty");
+        }
+
+        System.out.println("Code: " + code);
+        AuthDeviceResponse resp = new AuthDeviceResponse();
+        resp.Code = code;
+        ObjectMapper objectMapper = new ObjectMapper();
+        String json = objectMapper.writeValueAsString(resp);
+        System.out.println("json: " + json);
+        return Response.status(200)
+            .entity(json)
             .header("Content-Type", "application/json") // Set appropriate headers
             .build();
       } else {
@@ -156,20 +206,32 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
     return sj.toString();
   }
 
-  private boolean authenticate(ClientModel clientModel) {
-    KeycloakContext context = session.getContext();
+  public String getCodeFromUrl(String urlString) {
+    try {
+      URL url = new URL(urlString);
+      String query = url.getQuery();
+      System.out.println("query: " + query);
 
-    RealmModel realm = context.getRealm();
-    String clientFlow = clientModel.getAuthenticationFlowBindingOverride(AuthenticationFlowBindings.BROWSER_BINDING);
-    AuthenticationSessionModel authSession = createAuthenticationSession(clientModel, clientFlow);
-    UserModel existingUser = session.users().getUserById(realm, "40255e3d-008c-4ed3-8977-37f014237f35");
-    authSession.setAuthenticatedUser(existingUser);
+      if (query != null && !query.isEmpty()) {
+        String[] pairs = query.split("&");
 
-    Response response = handleBrowserAuthenticationRequest(authSession,
-        new OIDCLoginProtocol(session, realm, session.getContext().getUri(), headers, event),
-        false, false);
-    System.out.println("status " + response.getStatus());
+        for (String pair : pairs) {
+          System.out.println("pair: " + pair);
 
-    return (response.getStatus() == 302 || response.getStatus() == 200);
+          String[] keyValue = pair.split("=");
+          String key = URLDecoder.decode(keyValue[0], "UTF-8");
+          String value = URLDecoder.decode(keyValue[1], "UTF-8");
+          System.out.println("key: " + key);
+          System.out.println("value: " + value);
+          if (key.equals("code")) {
+            return value;
+          }
+        }
+      }
+    } catch (Exception e) {
+      e.printStackTrace();
+    }
+
+    return "";
   }
 }
