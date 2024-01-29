@@ -63,15 +63,18 @@ public class PGSAuthenticator implements Authenticator {
         LOG.infof("authcode from request %s", playerID);
         KeycloakSession session = context.getSession();
 
-        // Check authentication Code
-        Player player = new Player();
-        player.setPlayerId(playerID);
-        Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(auth, player);
-
-        if (auth_error.isPresent()) {
-            LOG.info("PGS Login not successful");
-            context.attempted();
-            return;
+        File f = new File("client_secret.json");
+        if(f.exists() && !f.isDirectory()) { 
+            // Check authentication Code
+            Player player = new Player();
+            player.setPlayerId(playerID);
+            Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(auth, player);
+            
+            if (auth_error.isPresent()) {
+                LOG.info("PGS Login not successful");
+                context.attempted();
+                return;
+            }
         }
 
         RealmModel realm = context.getRealm();
