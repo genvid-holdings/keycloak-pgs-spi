@@ -4,13 +4,11 @@
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
 >
     <modelVersion>4.0.0</modelVersion>
-    <groupId>genvid</groupId>
-    <artifactId>pgs-device</artifactId>
+    <groupId>com.genvid</groupId>
+    <artifactId>pgs</artifactId>
     <version>0.0.1</version>
-    <name>PGS Identity Provider</name>
-    <description>PGS  Authenticator Keycloak</description>
-    <url>https://github.com/genvid/keycloak-pgs-identity-provider</url>
-
+    <name>PGS SPIs</name>
+    <packaging>pom</packaging>
     <repositories>
         <repository>
             <id>google</id>
@@ -18,6 +16,11 @@
             <url>https://maven.google.com</url>
         </repository>
     </repositories>
+
+    <modules>
+        <module>device-resource</module>
+        <module>pgs-authenticator</module>
+    </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>
@@ -38,29 +41,8 @@
                     <target>${java.version}</target>
                     </configuration>
                 </plugin>
-<plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-dependency-plugin</artifactId>
-        <version>3.6.1</version>
-        <executions>
-          <execution>
-            <id>copy-dependencies</id>
-            <phase>package</phase>
-            <goals>
-              <goal>copy-dependencies</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>/mnt/c/repos/tnr-keycloak-server/providers/deps</outputDirectory>
-              <overWriteReleases>false</overWriteReleases>
-              <overWriteSnapshots>false</overWriteSnapshots>
-              <overWriteIfNewer>true</overWriteIfNewer>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>                
             </plugins>
     </build>
-
 
     <dependencies>
         <dependency>
@@ -117,13 +99,6 @@
             <artifactId>sso</artifactId>
             <version>2.23.7</version>
         </dependency>        
-        <!-- <dependency>
-            <groupId>com.google.android.gms</groupId>
-            <artifactId>play-services-games</artifactId>
-            <version>23.0.0</version>
-        </dependency>          -->
-    
-
     </dependencies>
 
 </project>

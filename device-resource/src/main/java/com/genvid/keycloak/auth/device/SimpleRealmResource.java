@@ -1,4 +1,4 @@
-package com.genvid.keycloak.auth.pgs;
+package com.genvid.keycloak.auth.device;
 
 import org.apache.james.mime4j.stream.Event;
 import org.keycloak.authentication.AuthenticationFlowException;
@@ -33,12 +33,17 @@ import javax.ws.rs.client.ClientBuilder;
 import javax.ws.rs.client.WebTarget;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
+import javax.ws.rs.QueryParam;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.StringJoiner;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /**
  * {@code
@@ -57,38 +62,58 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
   }
 
   @GET
-  @Path("device-custom")
+  @Path("device")
   @Produces(MediaType.APPLICATION_JSON)
-  public Response device() {
+  public Response device(@QueryParam("pgs_player_id") String pgs_player_id,
+      @QueryParam("client_id") String client_id,
+      @QueryParam("scope") String scope,
+      @QueryParam("redirect_uri") String redirect_uri,
+      @QueryParam("state") String state,
+      @QueryParam("response_mode") String response_mode,
+      @QueryParam("nonce") String nonce,
+      @QueryParam("response_type") String response_type,
+      @QueryParam("code_challenge") String code_challenge,
+      @QueryParam("code_challenge_method") String code_challenge_method) {
     KeycloakContext context = session.getContext();
     RealmModel realm = context.getRealm();
     ClientModel clientModel = realm.getClientByClientId("demoapp-public");
     System.out.println("PGS In ping");
     EventBuilder event = new EventBuilder(realm, session, context.getConnection());
-    try {
-      if (authenticate(clientModel))
-        return Response.ok("devicecode=123").build();
-    } catch (AuthenticationFlowException error) {
-      System.out.println("authenication exception ");
-    }
-    String requestData = "client_id=demoapp-public&redirect_uri=https%3A%2F%2Flocalhost%3A5173%2F&state=4e63553-8b6b-45c8-a654-e699e851f98c&response_mode=query&scope=openid&nonce%3D=a23876d3-81e4-47c9-833a-577b35a0cbf9&pgs_player_id=2&response_type=code";
+
     HttpClient httpClient = HttpClient.newHttpClient();
+    Map<String, String> requestBodyParams = new HashMap<>();
+    requestBodyParams.put("pgs_player_id", pgs_player_id);
+    requestBodyParams.put("client_id", client_id);
+    requestBodyParams.put("code_challenge", code_challenge);
+    requestBodyParams.put("code_challenge_method", code_challenge_method);
+    requestBodyParams.put("redirect_uri",
+        "http://localhost:8080/realms/MILE/auth-custom/callback");
+    // requestBodyParams.put("redirect_uri", redirect_uri);
+    requestBodyParams.put("response_type", response_type);
+    requestBodyParams.put("state", state);
+    requestBodyParams.put("response_mode", response_mode);
+    requestBodyParams.put("scope", "openid");
+    requestBodyParams.put("nonce", nonce);
+
+    String requestBody = buildRequestBody(requestBodyParams);
+    String endpoint = "http://localhost:8080/realms/MILE/protocol/openid-connect/auth";
+    endpoint = appendQueryParameters(endpoint, requestBodyParams);
 
     HttpRequest request = HttpRequest.newBuilder()
-        .uri(URI.create("http://localhost:8080/realms/MILE/protocol/openid-connect/auth"))
+        .uri(URI.create(endpoint))
         .header("Content-Type", "application/x-www-form-urlencoded")
-        .POST(HttpRequest.BodyPublishers.ofString(requestData))
+        .POST(HttpRequest.BodyPublishers.ofString(requestBody))
         .build();
 
     // Send the request and handle the response
     try {
-      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      String response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
       System.out.println("StatusCode" + response.statusCode());
       if (response.statusCode() == 302) {
         // Successful response
-        String accessToken = response.body();
-        System.out.println("Response Data: " + accessToken);
-        return Response.status(200)
+        String newLocation = response.headers().firstValue("Location");
+        System.out.println("newLocation: " + newLocation);
+        return Response.status(302)
             .entity(response.body())
             .header("Content-Type", "application/json") // Set appropriate headers
             .build();
@@ -104,11 +129,31 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
     return null;
   }
 
-  protected AuthenticationFlowModel getAuthenticationFlow(AuthenticationSessionModel authSession) {
-    ClientModel client = authSession.getClient();
-    System.out.println("client " + client);
-    String clientFlow = client.getAuthenticationFlowBindingOverride(AuthenticationFlowBindings.BROWSER_BINDING);
-    return authSession.getRealm().getAuthenticationFlowById(clientFlow);
+  @GET
+  @Path("callback")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Response callback(@QueryParam("code") String code) {
+    System.err.println("Callback!!!: " + code);
+
+    return Response.ok("callback").build();
+  }
+
+  private static String appendQueryParameters(String url, Map<String, String> params) {
+    StringJoiner sj = new StringJoiner("&");
+    for (Map.Entry<String, String> entry : params.entrySet()) {
+      sj.add(URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8) + "="
+          + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+    }
+    return url + "?" + sj.toString();
+  }
+
+  private static String buildRequestBody(Map<String, String> params) {
+    StringJoiner sj = new StringJoiner("&");
+    for (Map.Entry<String, String> entry : params.entrySet()) {
+      sj.add(URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8) + "="
+          + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+    }
+    return sj.toString();
   }
 
   private boolean authenticate(ClientModel clientModel) {

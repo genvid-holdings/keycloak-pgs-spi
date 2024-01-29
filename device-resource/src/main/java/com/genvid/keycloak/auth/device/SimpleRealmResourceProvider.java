@@ -1,4 +1,4 @@
-package com.genvid.keycloak.auth.pgs;
+package com.genvid.keycloak.auth.device;
 
 import org.keycloak.events.EventBuilder;
 import org.keycloak.models.KeycloakContext;

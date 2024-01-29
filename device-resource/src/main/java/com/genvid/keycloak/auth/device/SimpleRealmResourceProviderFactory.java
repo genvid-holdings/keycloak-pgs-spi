@@ -1,4 +1,4 @@
-package com.genvid.keycloak.auth.pgs;
+package com.genvid.keycloak.auth.device;
 
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
@@ -8,7 +8,7 @@ import org.keycloak.services.resource.RealmResourceProviderFactory;
 
 public class SimpleRealmResourceProviderFactory implements RealmResourceProviderFactory {
 
-    static final String ID = "auth";
+    static final String ID = "auth-custom";
 
     @Override
     public RealmResourceProvider create(KeycloakSession session) {

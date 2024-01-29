@@ -5,7 +5,7 @@
 >
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
-    <artifactId>pgs-device</artifactId>
+    <artifactId>pgs-authenticator</artifactId>
     <version>0.0.1</version>
     <name>PGS Identity Provider</name>
     <description>PGS  Authenticator Keycloak</description>
