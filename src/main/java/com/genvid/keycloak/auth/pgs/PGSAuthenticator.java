@@ -64,7 +64,7 @@ public class PGSAuthenticator implements Authenticator {
         KeycloakSession session = context.getSession();
 
         File f = new File("client_secret.json");
-        if(f.exists() && !f.isDirectory()) { 
+        if(f.exists() && !f.isDirectory() && auth != null) { 
             // Check authentication Code
             Player player = new Player();
             player.setPlayerId(playerID);
