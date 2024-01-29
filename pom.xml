@@ -28,6 +28,8 @@
         <java.version>17</java.version>
         <keycloak.version>21.0.1</keycloak.version>
         <aws.java.sdk.version>2.3.7</aws.java.sdk.version>
+        <packaging>pom</packaging>
+
     </properties>
 
     <build>

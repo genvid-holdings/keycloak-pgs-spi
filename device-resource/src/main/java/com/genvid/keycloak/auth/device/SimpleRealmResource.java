@@ -34,6 +34,7 @@ import javax.ws.rs.client.WebTarget;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.QueryParam;
+import javax.ws.rs.HeaderParam;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -67,13 +68,14 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
   }
 
   public static class AuthDeviceResponse {
-    public String Code;
+    public String redirect_uri;
   }
 
   @GET
   @Path("device")
   @Produces(MediaType.APPLICATION_JSON)
   public Response device(
+      @HeaderParam("Origin") String request_origin,
       @QueryParam("pgs_player_id") String pgs_player_id,
       @QueryParam("client_id") String client_id,
       @QueryParam("scope") String scope,
@@ -84,11 +86,11 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
       @QueryParam("response_type") String response_type,
       @QueryParam("code_challenge") String code_challenge,
       @QueryParam("code_challenge_method") String code_challenge_method) {
+
+    System.out.println("request_origin" + request_origin);
     KeycloakContext context = session.getContext();
     RealmModel realm = context.getRealm();
-    ClientModel clientModel = realm.getClientByClientId("demoapp-public");
     System.out.println("PGS In ping");
-    EventBuilder event = new EventBuilder(realm, session, context.getConnection());
 
     HttpClient httpClient = HttpClient.newHttpClient();
     Map<String, String> requestBodyParams = new HashMap<>();
@@ -142,6 +144,7 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
         .POST(HttpRequest.BodyPublishers.ofString(requestBody))
         .build();
 
+    System.out.println("URL host: " + URI.create(endpoint).toString());
     // Send the request and handle the response
     try {
       HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -149,27 +152,25 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
       if (response.statusCode() == 302) {
         // Successful response
         Optional<String> newLocation = response.headers().firstValue("Location");
-        String code = "";
         if (newLocation.isPresent()) {
           System.out.println("newLocation: " + newLocation.get());
-          code = getCodeFromUrl(newLocation.get());
+          AuthDeviceResponse resp = new AuthDeviceResponse();
+          resp.redirect_uri = URLEncoder.encode(newLocation.get(), StandardCharsets.UTF_8);
+          ObjectMapper objectMapper = new ObjectMapper();
+          String json = objectMapper.writeValueAsString(resp);
+          System.out.println("json: " + json);
+          return Response.status(200)
+              .entity(json)
+              .header("Content-Type", "application/json")
+              .header("Access-Control-Allow-Origin", request_origin)
+              .build();
         } else {
           System.out.println("newLocation: empty");
         }
-
-        System.out.println("Code: " + code);
-        AuthDeviceResponse resp = new AuthDeviceResponse();
-        resp.Code = code;
-        ObjectMapper objectMapper = new ObjectMapper();
-        String json = objectMapper.writeValueAsString(resp);
-        System.out.println("json: " + json);
-        return Response.status(200)
-            .entity(json)
-            .header("Content-Type", "application/json") // Set appropriate headers
-            .build();
       } else {
-        System.err.println("Error: " + response.statusCode() + ", " + response.body());
-        return Response.serverError().build();
+        System.err.println("Error with automated PGS logic.: " + response.statusCode() + ", " + response.body());
+        return Response.serverError().header("Access-Control-Allow-Origin", request_origin)
+            .build();
       }
     } catch (Exception e) {
       e.printStackTrace();
@@ -177,15 +178,6 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
       httpClient = null;
     }
     return null;
-  }
-
-  @GET
-  @Path("callback")
-  @Produces(MediaType.APPLICATION_JSON)
-  public Response callback(@QueryParam("code") String code) {
-    System.err.println("Callback!!!: " + code);
-
-    return Response.ok("callback").build();
   }
 
   private static String appendQueryParameters(String url, Map<String, String> params) {
@@ -204,34 +196,5 @@ public class SimpleRealmResource extends AuthorizationEndpointBase {
           + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
     }
     return sj.toString();
-  }
-
-  public String getCodeFromUrl(String urlString) {
-    try {
-      URL url = new URL(urlString);
-      String query = url.getQuery();
-      System.out.println("query: " + query);
-
-      if (query != null && !query.isEmpty()) {
-        String[] pairs = query.split("&");
-
-        for (String pair : pairs) {
-          System.out.println("pair: " + pair);
-
-          String[] keyValue = pair.split("=");
-          String key = URLDecoder.decode(keyValue[0], "UTF-8");
-          String value = URLDecoder.decode(keyValue[1], "UTF-8");
-          System.out.println("key: " + key);
-          System.out.println("value: " + value);
-          if (key.equals("code")) {
-            return value;
-          }
-        }
-      }
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-
-    return "";
   }
 }
