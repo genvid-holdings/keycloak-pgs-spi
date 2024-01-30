@@ -2,6 +2,9 @@ package com.genvid.keycloak.auth.pgs;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 
 import javax.ws.rs.core.MultivaluedMap;
 
@@ -21,7 +24,6 @@ import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
-import com.genvid.keycloak.auth.pgs.model.Player;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.google.api.client.http.HttpExecuteInterceptor;
 import com.google.api.client.http.javanet.NetHttpTransport;
@@ -211,8 +213,7 @@ public class PGSAuthenticator implements Authenticator {
                     .setTokenServerEncodedUrl("https://www.googleapis.com/oauth2/v4/token")
                     .setClientAuthentication(new HttpExecuteInterceptor() {
                         @Override
-                        public void intercept(HttpRequest request)
-                                throws IOException {
+                        public void intercept(HttpRequest request) throws IOException {
                         }
                     })
                     .build()
