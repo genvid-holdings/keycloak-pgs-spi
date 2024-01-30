@@ -4,8 +4,8 @@
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
 >
     <modelVersion>4.0.0</modelVersion>
-    <groupId>com.genvid</groupId>
-    <artifactId>pgs</artifactId>
+    <groupId>com.genvid.keycloak</groupId>
+    <artifactId>pgs-spis</artifactId>
     <version>0.0.1</version>
     <name>PGS SPIs</name>
     <packaging>pom</packaging>
@@ -74,33 +74,11 @@
             <version>21.0.1</version>
             <scope>provided</scope>
         </dependency>
-
-        <dependency>
-            <groupId>software.amazon.awssdk</groupId>
-            <artifactId>dynamodb</artifactId>
-            <version>2.23.7</version> 
-        </dependency>
-        <dependency>
-        <groupId>software.amazon.awssdk</groupId>
-        <artifactId>apache-client</artifactId>
-        <version>2.7.5</version>
-        </dependency>
-
-        <dependency>
-            <groupId>software.amazon.awssdk</groupId>
-            <artifactId>auth</artifactId>
-            <version>2.23.7</version>
-        </dependency>        
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-log4j12</artifactId>
             <version>2.0.5</version>
         </dependency>
-        <dependency>
-            <groupId>software.amazon.awssdk</groupId>
-            <artifactId>sso</artifactId>
-            <version>2.23.7</version>
-        </dependency>        
     </dependencies>
 
 </project>

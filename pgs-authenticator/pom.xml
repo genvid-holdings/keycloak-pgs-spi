@@ -7,9 +7,15 @@
     <groupId>genvid</groupId>
     <artifactId>pgs-authenticator</artifactId>
     <version>0.0.1</version>
-    <name>PGS Identity Provider</name>
+    <name>PGSAuthenticator</name>
     <description>PGS  Authenticator Keycloak</description>
     <url>https://github.com/genvid/keycloak-pgs-identity-provider</url>
+
+   <parent>
+        <groupId>com.genvid.keycloak</groupId>
+        <artifactId>pgs-spis</artifactId>
+        <version>0.0.1</version>
+    </parent>
 
     <repositories>
         <repository>
@@ -62,7 +68,7 @@
     </build>
 
 
-    <dependencies>
+    <dependencies>        
         <dependency>
             <groupId>org.keycloak</groupId>
             <artifactId>keycloak-core</artifactId>
@@ -117,13 +123,6 @@
             <artifactId>sso</artifactId>
             <version>2.23.7</version>
         </dependency>        
-        <!-- <dependency>
-            <groupId>com.google.android.gms</groupId>
-            <artifactId>play-services-games</artifactId>
-            <version>23.0.0</version>
-        </dependency>          -->
-    
-
     </dependencies>
 
 </project>
