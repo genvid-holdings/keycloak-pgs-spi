@@ -18,6 +18,7 @@
     </repositories>
 
     <modules>
+        <module>device-resource</module>
         <module>pgs-authenticator</module>
     </modules>
     <properties>
