@@ -20,6 +20,7 @@
     <modules>
         <module>device-resource</module>
         <module>pgs-authenticator</module>
+        <module>user-link</module>
     </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
