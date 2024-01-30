@@ -1,3 +1,7 @@
 PGS-identity-provider.iml
 target/
 .idea/
+pgs-authenticator/deps
+
+.DS_Store
+.npmrc

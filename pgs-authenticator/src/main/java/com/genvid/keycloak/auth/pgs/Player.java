@@ -1,4 +1,4 @@
-package com.genvid.keycloak.auth.pgs.model;
+package com.genvid.keycloak.auth.pgs;
 
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.gson.annotations.Expose;
