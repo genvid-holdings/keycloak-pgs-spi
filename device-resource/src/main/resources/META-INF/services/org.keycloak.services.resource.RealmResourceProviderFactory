@@ -1,1 +1,1 @@
-com.genvid.keycloak.auth.device.SimpleRealmResourceProviderFactory
+com.genvid.keycloak.auth.device.DeviceProxyResourceProviderFactory

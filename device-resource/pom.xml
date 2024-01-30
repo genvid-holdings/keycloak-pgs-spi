@@ -7,8 +7,8 @@
     <groupId>genvid</groupId>
     <artifactId>device-resource</artifactId>
     <version>0.0.1</version>
-    <name>PGS Identity Provider</name>
-    <description>PGS  Authenticator Keycloak</description>
+    <name>DeviceFlowResource</name>
+    <description>Device Flow Proxy Resource</description>
     <url>https://github.com/genvid/keycloak-pgs-identity-provider</url>
 
     <repositories>
@@ -38,29 +38,8 @@
                     <target>${java.version}</target>
                     </configuration>
                 </plugin>
-<plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-dependency-plugin</artifactId>
-        <version>3.6.1</version>
-        <executions>
-          <execution>
-            <id>copy-dependencies</id>
-            <phase>package</phase>
-            <goals>
-              <goal>copy-dependencies</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>/mnt/c/repos/tnr-keycloak-server/providers/deps</outputDirectory>
-              <overWriteReleases>false</overWriteReleases>
-              <overWriteSnapshots>false</overWriteSnapshots>
-              <overWriteIfNewer>true</overWriteIfNewer>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>                
             </plugins>
     </build>
-
 
     <dependencies>
         <dependency>
