@@ -1,8 +1,5 @@
 package com.genvid.keycloak.auth.pgs;
 
-import java.io.File;
-import java.io.FileReader;
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,7 +32,6 @@ import com.google.api.services.games.model.ApplicationVerifyResponse;
 import com.google.common.base.Optional;
 import com.google.api.client.http.HttpRequest;
 
-
 public class PGSAuthenticator implements Authenticator {
     // Static HTTP transport factory used by the API to communicate with the
     // Game Services API.
@@ -49,19 +45,22 @@ public class PGSAuthenticator implements Authenticator {
     @Override
     public void authenticate(AuthenticationFlowContext context) {
 
+        System.out.println("authenticator PGS called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
-
         String playerID = queryParams.getFirst("pgs_player_id");
         String auth = queryParams.getFirst("pgs_auth");
+        boolean reportFailureOnAuthenticationFailure = queryParams.getFirst("fail_request_if_pgs_fails") != null;
 
         if (playerID == null || playerID == "") {
-            context.attempted();
+            System.out.println("PlayerID param not present");
+            if (reportFailureOnAuthenticationFailure)
+                context.failure(AuthenticationFlowError.USER_CONFLICT);
+            else
+                context.attempted();
             return;
         }
 
         LOG.infof("PlayerID from request %s", playerID);
-        LOG.infof("authcode from request %s", playerID);
-        KeycloakSession session = context.getSession();
 
         File f = new File("client_secret.json");
         if(f.exists() && !f.isDirectory() && auth != null) { 
@@ -77,21 +76,29 @@ public class PGSAuthenticator implements Authenticator {
             }
         }
 
+        KeycloakSession session = context.getSession();
+
         RealmModel realm = context.getRealm();
         String userId = this.getUserIdByPlayerID(playerID);
         if (userId == "") {
             LOG.infof("PlayerID is not linked %s", playerID);
-            context.attempted();
+            if (reportFailureOnAuthenticationFailure)
+                context.failure(AuthenticationFlowError.UNKNOWN_USER);
+            else
+                context.attempted();
             return;
 
         }
         UserModel existingUser = session.users().getUserById(realm, userId);
         if (existingUser == null) {
             LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
-            context.failure(AuthenticationFlowError.UNKNOWN_USER);
+            if (reportFailureOnAuthenticationFailure)
+                context.failure(AuthenticationFlowError.UNKNOWN_USER);
+            else
+                context.attempted();
             return;
         }
-
+        System.out.println("PGS authenticator success!");
         context.setUser(existingUser);
         LOG.infof("Successful login with PGS userID [%s], PlayerID [%s] ", userId, playerID);
         context.success();
@@ -148,12 +155,11 @@ public class PGSAuthenticator implements Authenticator {
         Map<String, AttributeValue> item = getItemResponse.item();
         if (item != null && !item.isEmpty()) {
             return item.get("userID").s();
-
         }
         return "";
     }
 
-    /**
+ /**
      * Exchanges the authcode for an access token credential. The credential
      * is the associated with the given player.
      *
@@ -264,5 +270,5 @@ public class PGSAuthenticator implements Authenticator {
         }
 
         return false;
-    }
+    }    
 }
