@@ -2,6 +2,10 @@ package com.genvid.keycloak.auth.pgs;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.StringReader;
 
 import javax.ws.rs.core.MultivaluedMap;
 
@@ -25,7 +29,6 @@ import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
-import com.genvid.keycloak.auth.pgs.model.Player;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.google.api.client.http.HttpExecuteInterceptor;
 import com.google.api.client.http.javanet.NetHttpTransport;
@@ -66,8 +69,9 @@ public class PGSAuthenticator implements Authenticator {
 
         LOG.infof("PlayerID from request %s", playerID);
 
-        File f = new File("client_secret.json");
-        if(f.exists() && !f.isDirectory() && auth != null) { 
+        String clientSecret = System.getenv("PGS_CLIENT_SECRET");
+
+        if(clientSecret != null && auth != null) { 
             // Check authentication Code
             Player player = new Player();
             player.setPlayerId(playerID);
@@ -175,23 +179,21 @@ public class PGSAuthenticator implements Authenticator {
     private Optional<AuthenticationFlowError> exchangeAuthCode(String authCode, Player player) {
         try {
 
-            // The client_secret.json file is downloaded from the Google API
-            // console. This is used to identify your web application. The
-            // contents of this file should not be shared.
-            //
-            File secretFile = new File("client_secret.json");
+            // PGS_CLIENT_SECRET is a json string containing the contents of the
+            // client_secret.json file downloaded from the Google API
+            // console.
+            String clientSecret = System.getenv("PGS_CLIENT_SECRET");
 
-            // If we don't have the file, we can't access any APIs, so return
+            // If the env var isn't set, we can't access any APIs, so return
             // an error.
-            if (!secretFile.exists()) {
-                System.out.println("Secret file : " + secretFile
-                        .getAbsolutePath() + "  does not exist!");
+            if (clientSecret == null) {
+                System.out.println("env var PGS_CLIENT_SECRET not set");
                 
                 return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
             }
 
             GoogleClientSecrets clientSecrets = GoogleClientSecrets.load(
-                    GsonFactory.getDefaultInstance(), new FileReader(secretFile));
+                    GsonFactory.getDefaultInstance(), new StringReader(clientSecret));
 
             // Extract the application id of the game from the client id.
             String applicationId = extractApplicationId(clientSecrets
@@ -215,8 +217,7 @@ public class PGSAuthenticator implements Authenticator {
                     .setTokenServerEncodedUrl("https://www.googleapis.com/oauth2/v4/token")
                     .setClientAuthentication(new HttpExecuteInterceptor() {
                         @Override
-                        public void intercept(HttpRequest request)
-                                throws IOException {
+                        public void intercept(HttpRequest request) throws IOException {
                         }
                     })
                     .build()
