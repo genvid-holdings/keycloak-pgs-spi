@@ -1,0 +1,64 @@
+
+package com.genvid.keycloak.auth.userLink;
+
+import org.keycloak.events.Event;
+import org.keycloak.events.EventListenerProvider;
+import org.keycloak.events.EventType;
+import org.keycloak.events.admin.AdminEvent;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.UserModel;
+import org.keycloak.sessions.AuthenticationSessionModel;
+
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
+import com.amazonaws.services.dynamodbv2.document.DynamoDB;
+import com.amazonaws.services.dynamodbv2.document.Item;
+import com.amazonaws.services.dynamodbv2.document.Table;
+
+public class UserLink implements EventListenerProvider {
+    static AmazonDynamoDB client = AmazonDynamoDBClientBuilder.standard().build();
+    static DynamoDB dynamoDB = new DynamoDB(client);
+
+    private final KeycloakSession session;
+
+    public UserLink(KeycloakSession session) {
+        this.session = session;
+    }
+
+    @Override
+    public void onEvent(Event event) {
+        UserModel user = this.session.users().getUserById(session.realms().getRealm(event.getRealmId()),
+                event.getUserId());
+
+        if (event.getType() == EventType.LOGIN) {
+            String userID = user.getId();
+            AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
+            String playerID = authSession.getClientNote("playerID");
+
+            linkPlayerToUser(playerID, userID);
+        }
+    }
+
+    private void linkPlayerToUser(String playerID, String userID) {
+        Table table = dynamoDB.getTable("kc_pgs_players");
+        try {
+            Item item = new Item().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID)
+                .withString("userID", userID);
+
+            table.putItem(item);
+
+        } catch (Exception e) {
+            System.err.println("Create items failed.");
+            System.err.println(e.getMessage());        }
+    }
+
+    @Override
+    public void onEvent(AdminEvent event, boolean includeRepresentation) {
+        // NOOP
+    }
+
+    @Override
+    public void close() {
+        // NOOP
+    }
+}

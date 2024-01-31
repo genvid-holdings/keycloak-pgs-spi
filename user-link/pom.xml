@@ -7,8 +7,8 @@
     <groupId>genvid</groupId>
     <artifactId>user-link</artifactId>
     <version>0.0.1</version>
-    <name>UserLink</name>
-    <description>User Link Keycloak</description>
+    <name>PGSUserLink</name>
+    <description>Link a PGS playerID to a keycloak user</description>
     <url>https://bitbucket.org/genvidtech/keycloak-pgs-spi/src/main/user-link</url>
 
    <parent>
@@ -122,7 +122,15 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>sso</artifactId>
             <version>2.23.7</version>
-        </dependency>      
+        </dependency> 
+
+        <!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-dynamodb -->
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-java-sdk-dynamodb</artifactId>
+            <version>1.12.647</version>
+        </dependency>
+     
     </dependencies>
 
 </project>
