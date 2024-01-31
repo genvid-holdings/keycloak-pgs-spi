@@ -16,6 +16,9 @@ import org.keycloak.authentication.Authenticator;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.UserProvider;
+import org.keycloak.storage.DatastoreProvider;
+import org.keycloak.storage.user.UserLookupProvider;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
@@ -71,12 +74,12 @@ public class PGSAuthenticator implements Authenticator {
 
         String clientSecret = System.getenv("PGS_CLIENT_SECRET");
 
-        if(clientSecret != null && auth != null) { 
+        if (clientSecret != null && auth != null) {
             // Check authentication Code
             Player player = new Player();
             player.setPlayerId(playerID);
             Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(auth, player);
-            
+
             if (auth_error.isPresent()) {
                 LOG.info("PGS Login not successful");
                 context.attempted();
@@ -97,7 +100,9 @@ public class PGSAuthenticator implements Authenticator {
             return;
 
         }
-        UserModel existingUser = session.users().getUserById(realm, userId);
+
+        DatastoreProvider p = ((DatastoreProvider) session.getProvider(DatastoreProvider.class));
+        UserModel existingUser = p.users().getUserById(realm, userId);
         if (existingUser == null) {
             LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
             if (reportFailureOnAuthenticationFailure)
@@ -167,7 +172,7 @@ public class PGSAuthenticator implements Authenticator {
         return "";
     }
 
- /**
+    /**
      * Exchanges the authcode for an access token credential. The credential
      * is the associated with the given player.
      *
@@ -188,7 +193,7 @@ public class PGSAuthenticator implements Authenticator {
             // an error.
             if (clientSecret == null) {
                 System.out.println("env var PGS_CLIENT_SECRET not set");
-                
+
                 return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
             }
 
@@ -226,16 +231,16 @@ public class PGSAuthenticator implements Authenticator {
             player.setCredential(credential);
 
             boolean ok = verifyPlayer(player, applicationId,
-                HTTPTransport, GsonFactory.getDefaultInstance());
+                    HTTPTransport, GsonFactory.getDefaultInstance());
 
             System.out.println("PGS verification success: Player_id " + player.getPlayerId());
-            
+
             return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
 
         } catch (IOException e) {
             e.printStackTrace();
         }
-        
+
         return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
     }
 
@@ -253,8 +258,8 @@ public class PGSAuthenticator implements Authenticator {
     }
 
     /**
-     * Checks that the access token has access to the Games API, and that 
-     * the player id used by the client matches the playerId associated 
+     * Checks that the access token has access to the Games API, and that
+     * the player id used by the client matches the playerId associated
      * with the accessToken.
      * 
      * @param player
@@ -264,16 +269,16 @@ public class PGSAuthenticator implements Authenticator {
      * @return
      * @throws IOException
      */
-    private boolean verifyPlayer(Player player, String applicationId, NetHttpTransport
-            transport, JsonFactory jsonFactory) throws IOException {
+    private boolean verifyPlayer(Player player, String applicationId, NetHttpTransport transport,
+            JsonFactory jsonFactory) throws IOException {
         Games gamesAPI = new Games(transport, jsonFactory, player.getCredential());
-        
+
         ApplicationVerifyResponse resp = gamesAPI.applications().verify(applicationId).execute();
-        
-        if (player.getPlayerId().equals(resp.getPlayerId())) {       
+
+        if (player.getPlayerId().equals(resp.getPlayerId())) {
             return true;
         }
 
         return false;
-    }    
+    }
 }

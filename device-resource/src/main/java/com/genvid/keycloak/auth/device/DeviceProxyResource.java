@@ -68,7 +68,7 @@ public class DeviceProxyResource {
       @FormParam("code_challenge") String code_challenge,
       @FormParam("code_challenge_method") String code_challenge_method) {
 
-    LOG.debug("Device flow SPI called");
+    LOG.info("Device flow SPI called");
     this.uriInfo = uriInfo;
 
     String baseUri = uriInfo.getBaseUri().toString();
@@ -77,39 +77,20 @@ public class DeviceProxyResource {
 
     if (pgs_player_id != null) {
       requestBodyParams.put("pgs_player_id", pgs_player_id);
-      LOG.debugf("PlayerID supplied, will try silent login %s", pgs_player_id);
+      LOG.infof("PlayerID supplied, will try silent login %s", pgs_player_id);
     } else {
-      LOG.debug("No player ID. Will fall back to Device Flow");
+      LOG.info("No player ID. Will fall back to Device Flow");
     }
-    if (client_id != null) {
-      requestBodyParams.put("client_id", client_id);
-    }
-    if (code_challenge != null) {
-      requestBodyParams.put("code_challenge", code_challenge);
-    }
-    if (code_challenge_method != null) {
-      requestBodyParams.put("code_challenge_method", code_challenge_method);
-    }
-    if (state != null) {
-      requestBodyParams.put("state", state);
-    }
-    if (response_mode != null) {
-      requestBodyParams.put("response_mode", response_mode);
-    }
-    if (response_type != null) {
-      requestBodyParams.put("response_type", response_type);
-    }
-    if (scope != null) {
-      requestBodyParams.put("scope", nonce);
-    }    
-    if (nonce != null) {
-      requestBodyParams.put("nonce", nonce);
-    }
-    if (redirect_uri != null) {
-      requestBodyParams.put("nonce", redirect_uri);
-    }
-
-    requestBodyParams.put("fail_request_if_pgs_fails", "1");
+    addParamToMap(requestBodyParams, "client_id", client_id);
+    addParamToMap(requestBodyParams, "code_challenge", code_challenge);
+    addParamToMap(requestBodyParams, "code_challenge_method", code_challenge_method);
+    addParamToMap(requestBodyParams, "state", state);
+    addParamToMap(requestBodyParams, "response_mode", response_mode);
+    addParamToMap(requestBodyParams, "response_type", response_type);
+    addParamToMap(requestBodyParams, "scope", scope);
+    addParamToMap(requestBodyParams, "nonce", nonce);
+    addParamToMap(requestBodyParams, "redirect_uri", redirect_uri);
+    addParamToMap(requestBodyParams, "fail_request_if_pgs_fails", "1");
 
     if (pgs_player_id != null) {
       try {
@@ -136,6 +117,12 @@ public class DeviceProxyResource {
     } catch (Exception e) {
       LOG.errorf("Exception when initiating DeviceFlow: " + e.getMessage());
       return Response.status(500).entity("Failed device flow").build();
+    }
+  }
+
+  private void addParamToMap(Map<String, String> requestBodyParams, String param_name, String param_value){
+      if (param_value != null) {
+        requestBodyParams.put(param_name, param_value);
     }
   }
 
