@@ -1,5 +1,5 @@
 
-package com.genvid.keycloak.auth.userLink;
+package com.genvid.keycloak.events.userLink;
 
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
@@ -16,13 +16,20 @@ import com.amazonaws.services.dynamodbv2.document.Item;
 import com.amazonaws.services.dynamodbv2.document.Table;
 
 public class UserLink implements EventListenerProvider {
-    static AmazonDynamoDB client = AmazonDynamoDBClientBuilder.standard().build();
-    static DynamoDB dynamoDB = new DynamoDB(client);
+    static AmazonDynamoDB client;
+    static DynamoDB dynamoDB;
 
     private final KeycloakSession session;
 
     public UserLink(KeycloakSession session) {
         this.session = session;
+        if (client == null) {
+            AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
+            builder.setRegion("us-west-2");
+            client = builder.build();
+            dynamoDB = new DynamoDB(client);
+        }
+
     }
 
     @Override
@@ -34,8 +41,9 @@ public class UserLink implements EventListenerProvider {
             String userID = user.getId();
             AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
             String playerID = authSession.getClientNote("playerID");
-
-            linkPlayerToUser(playerID, userID);
+            if (playerID != null) {
+                linkPlayerToUser(playerID, userID);
+            }
         }
     }
 
@@ -49,7 +57,8 @@ public class UserLink implements EventListenerProvider {
 
         } catch (Exception e) {
             System.err.println("Create items failed.");
-            System.err.println(e.getMessage());        }
+            System.err.println(e.getMessage());        
+        }
     }
 
     @Override

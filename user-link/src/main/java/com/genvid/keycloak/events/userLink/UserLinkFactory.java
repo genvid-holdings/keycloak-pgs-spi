@@ -1,4 +1,4 @@
-package com.genvid.keycloak.auth.userLink;
+package com.genvid.keycloak.events.userLink;
 
 import org.keycloak.Config;
 import org.keycloak.events.EventListenerProvider;

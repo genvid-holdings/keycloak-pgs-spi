@@ -5,3 +5,4 @@ pgs-authenticator/deps
 
 .DS_Store
 .npmrc
+deps

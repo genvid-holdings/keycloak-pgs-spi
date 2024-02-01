@@ -15,6 +15,7 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
+import org.keycloak.sessions.AuthenticationSessionModel;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
@@ -50,7 +51,6 @@ public class PGSAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-
         System.out.println("authenticator PGS called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String playerID = queryParams.getFirst("pgs_player_id");
@@ -65,6 +65,9 @@ public class PGSAuthenticator implements Authenticator {
                 context.attempted();
             return;
         }
+
+        AuthenticationSessionModel authSession = context.getAuthenticationSession();
+        authSession.setClientNote("playerID", playerID);
 
         LOG.infof("PlayerID from request %s", playerID);
 
