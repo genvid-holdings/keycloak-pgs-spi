@@ -39,7 +39,7 @@ public class DeviceProxyResource {
   private static final Logger LOG = Logger.getLogger(DeviceProxyResource.class);
   @Context
   private UriInfo uriInfo;
-  private static String mileRealm = "/realms/MILE/protocol/openid-connect/auth";
+  private static String mileRealm = "/realms/MILE";
   private static String authPath = "/protocol/openid-connect/auth";
   private static String authDevicePath = "/protocol/openid-connect/auth/device";
 
