@@ -39,6 +39,7 @@ public class UserLink implements EventListenerProvider {
             AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
             String playerID = authSession.getClientNote("playerID");
             if (playerID != null) {
+                System.out.println("Player ID detected, linking player...");;
                 linkPlayerToUser(playerID, userID);
             }
         }
@@ -51,6 +52,8 @@ public class UserLink implements EventListenerProvider {
                 .withString("userID", userID);
 
             table.putItem(item);
+
+            System.out.println("Successfully linked playerID " + playerID + " to user " + userID);
 
         } catch (Exception e) {
             System.err.println("Create items failed.");
