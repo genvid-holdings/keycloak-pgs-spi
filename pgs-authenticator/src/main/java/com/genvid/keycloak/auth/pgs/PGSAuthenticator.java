@@ -1,7 +1,5 @@
 package com.genvid.keycloak.auth.pgs;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.io.IOException;
 import java.io.StringReader;
 
@@ -17,9 +15,11 @@ import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
-import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
-import software.amazon.awssdk.services.dynamodb.model.*;
-import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
+import com.amazonaws.services.dynamodbv2.document.DynamoDB;
+import com.amazonaws.services.dynamodbv2.document.Table;
+import com.amazonaws.services.dynamodbv2.document.Item;
 
 import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
@@ -36,6 +36,9 @@ import com.google.common.base.Optional;
 import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
+    static AmazonDynamoDB client;
+    static DynamoDB dynamoDB;
+
     // Static HTTP transport factory used by the API to communicate with the
     // Game Services API.
     private static NetHttpTransport HTTPTransport = new NetHttpTransport();
@@ -43,6 +46,12 @@ public class PGSAuthenticator implements Authenticator {
     private static final Logger LOG = Logger.getLogger(PGSAuthenticator.class);
 
     public PGSAuthenticator(KeycloakSession session) {
+        if (client == null) {
+            AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
+            builder.setRegion("us-west-2");
+            client = builder.build();
+            dynamoDB = new DynamoDB(client);
+        }
     }
 
     @Override
@@ -117,16 +126,14 @@ public class PGSAuthenticator implements Authenticator {
     }
 
     private String getUserIdByPlayerID(String playerID) {
-        DynamoDbClient dynamoDbClient = DynamoDbClient.builder()
-                .region(software.amazon.awssdk.regions.Region.US_WEST_2)
-                .credentialsProvider(DefaultCredentialsProvider.create())
-                .build();
-        try {
-            dynamoDbClient.describeTable(DescribeTableRequest.builder().tableName("kc_pgs_players").build());
-            return this.getItem(dynamoDbClient, playerID);
-        } catch (ResourceNotFoundException e) {
-            LOG.errorf("Expected dynamodb resource does not exist in the current AWS environment %s", e.getMessage());
-            return ""; // Table does not exist
+        Table table = dynamoDB.getTable("kc_pgs_players");
+
+        Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
+
+        if (item == null) {
+            return "";
+        } else {
+            return item.getString("userID");
         }
     }
 
@@ -150,25 +157,6 @@ public class PGSAuthenticator implements Authenticator {
 
     @Override
     public void close() {
-    }
-
-    private String getItem(DynamoDbClient dynamoDbClient, String playerID) {
-        Map<String, AttributeValue> key = new HashMap<>();
-
-        key.put("playerID", AttributeValue.builder().s(playerID).build());
-        key.put("gamePlayerID", AttributeValue.builder().s(playerID).build());
-
-        GetItemRequest getItemRequest = GetItemRequest.builder()
-                .tableName("kc_pgs_players")
-                .key(key)
-                .build();
-
-        GetItemResponse getItemResponse = dynamoDbClient.getItem(getItemRequest);
-        Map<String, AttributeValue> item = getItemResponse.item();
-        if (item != null && !item.isEmpty()) {
-            return item.get("userID").s();
-        }
-        return "";
     }
 
     /**
