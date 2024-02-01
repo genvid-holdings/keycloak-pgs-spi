@@ -2,8 +2,6 @@ package com.genvid.keycloak.auth.pgs;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.StringReader;
 
@@ -17,14 +15,11 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
+import org.keycloak.sessions.AuthenticationSessionModel;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
-
-import java.io.IOException;
-import java.io.File;
-import java.io.FileReader;
 
 import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
@@ -52,7 +47,6 @@ public class PGSAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-
         System.out.println("authenticator PGS called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String playerID = queryParams.getFirst("pgs_player_id");
@@ -67,6 +61,9 @@ public class PGSAuthenticator implements Authenticator {
                 context.attempted();
             return;
         }
+
+        AuthenticationSessionModel authSession = context.getAuthenticationSession();
+        authSession.setClientNote("playerID", playerID);
 
         LOG.infof("PlayerID from request %s", playerID);
 
