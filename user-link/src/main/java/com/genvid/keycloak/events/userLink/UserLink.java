@@ -34,11 +34,8 @@ public class UserLink implements EventListenerProvider {
 
     @Override
     public void onEvent(Event event) {
-        UserModel user = this.session.users().getUserById(session.realms().getRealm(event.getRealmId()),
-                event.getUserId());
-
         if (event.getType() == EventType.LOGIN) {
-            String userID = user.getId();
+            String userID = event.getUserId();
             AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
             String playerID = authSession.getClientNote("playerID");
             if (playerID != null) {
