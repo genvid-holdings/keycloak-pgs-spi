@@ -51,13 +51,13 @@ public class PGSAuthenticator implements Authenticator {
         System.out.println("authenticator PGS called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String playerID = queryParams.getFirst("pgs_player_id");
-        String auth = queryParams.getFirst("pgs_auth");
+        String authcode = queryParams.getFirst("pgs_auth_code");
         boolean reportFailureOnAuthenticationFailure = queryParams.getFirst("fail_request_if_pgs_fails") != null;
 
         if (playerID == null || playerID == "") {
             System.out.println("PlayerID param not present");
             if (reportFailureOnAuthenticationFailure)
-                context.failure(AuthenticationFlowError.USER_CONFLICT);
+                context.failure(AuthenticationFlowError.UNKNOWN_USER);
             else
                 context.attempted();
             return;
@@ -67,17 +67,21 @@ public class PGSAuthenticator implements Authenticator {
 
         String clientSecret = System.getenv("PGS_CLIENT_SECRET");
 
-        if(clientSecret != null && auth != null) { 
+        if (clientSecret != null && authcode != null) {
             // Check authentication Code
             Player player = new Player();
             player.setPlayerId(playerID);
-            Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(auth, player);
-            
+            Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(authcode, player);
+            LOG.info("Secret and auth are not null, doing the check");
             if (auth_error.isPresent()) {
-                LOG.info("PGS Login not successful");
+                LOG.error("PGS Login not successful");
                 context.attempted();
                 return;
             }
+        } else if (clientSecret == null) {
+            LOG.info("Secret is empty");
+        } else if (authcode == null) {
+            LOG.info("authcode is empty");
         }
 
         KeycloakSession session = context.getSession();
