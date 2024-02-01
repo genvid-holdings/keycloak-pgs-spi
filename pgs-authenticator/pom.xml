@@ -21,7 +21,7 @@
         <repository>
             <id>google</id>
             <name>Google Maven Repository</name>
-            <url>https://mvnrepository.com</url>
+            <url>https://maven.google.com</url>
         </repository>
     </repositories>
     <properties>
@@ -44,8 +44,8 @@
                     <target>${java.version}</target>
                     </configuration>
                 </plugin>
-        <!--plugin>
-        < <groupId>org.apache.maven.plugins</groupId>
+<plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
         <version>3.6.1</version>
         <executions>
@@ -63,7 +63,7 @@
             </configuration>
           </execution>
         </executions>
-      </plugin>              -->
+      </plugin>                
             </plugins>
     </build>
 
@@ -136,7 +136,6 @@
             <artifactId>google-api-services-games</artifactId>
             <version>v1-rev359-1.25.0</version>
         </dependency>        
-    
     </dependencies>
 
 </project>
