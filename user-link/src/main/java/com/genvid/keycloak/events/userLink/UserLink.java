@@ -47,12 +47,17 @@ public class UserLink implements EventListenerProvider {
     private void linkPlayerToUser(String playerID, String userID) {
         Table table = dynamoDB.getTable("kc_pgs_players");
         try {
-            Item item = new Item().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID)
-                .withString("userID", userID);
+            Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
+            if (item == null) {
+                Item newItem = new Item().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID)
+                    .withString("userID", userID);
 
-            table.putItem(item);
+                table.putItem(newItem);
 
-            System.out.println("Successfully linked playerID " + playerID + " to user " + userID);
+                System.out.println("Successfully linked playerID " + playerID + " to user " + userID);
+            } else {
+                System.out.println("Player already linked, skipping.");
+            }
 
         } catch (Exception e) {
             System.err.println("Create items failed.");
