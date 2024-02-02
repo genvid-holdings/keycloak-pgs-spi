@@ -56,14 +56,15 @@ public class PGSAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-        System.out.println("authenticator PGS called");
+        LOG.info("authenticator PGS called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String playerID = queryParams.getFirst("pgs_player_id");
         String authcode = queryParams.getFirst("pgs_auth_code");
+
         boolean reportFailureOnAuthenticationFailure = queryParams.getFirst("fail_request_if_pgs_fails") != null;
 
         if (playerID == null || playerID == "") {
-            System.out.println("PlayerID param not present");
+            LOG.info("PlayerID param not present");
             if (reportFailureOnAuthenticationFailure)
                 context.failure(AuthenticationFlowError.UNKNOWN_USER);
             else
@@ -74,7 +75,8 @@ public class PGSAuthenticator implements Authenticator {
         AuthenticationSessionModel authSession = context.getAuthenticationSession();
         authSession.setClientNote("playerID", playerID);
 
-        LOG.infof("PlayerID from request %s", playerID);
+        LOG.infof("PlayerID: %s", playerID);
+        LOG.infof("AuthCode: %s", authcode);
 
         String clientSecret = System.getenv("PGS_CLIENT_SECRET");
 
@@ -119,7 +121,7 @@ public class PGSAuthenticator implements Authenticator {
                 context.attempted();
             return;
         }
-        System.out.println("PGS authenticator success!");
+        LOG.info("PGS authenticator success!");
         context.setUser(existingUser);
         LOG.infof("Successful login with PGS userID [%s], PlayerID [%s] ", userId, playerID);
         context.success();
@@ -179,7 +181,7 @@ public class PGSAuthenticator implements Authenticator {
             // If the env var isn't set, we can't access any APIs, so return
             // an error.
             if (clientSecret == null) {
-                System.out.println("env var PGS_CLIENT_SECRET not set");
+                LOG.info("env var PGS_CLIENT_SECRET not set");
 
                 return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
             }
@@ -201,8 +203,8 @@ public class PGSAuthenticator implements Authenticator {
                     "")
                     .execute();
 
-            System.out.println("hasRefresh == " + (tokenResponse.getRefreshToken() != null));
-            System.out.println("Exchanging authCode: " + authCode + " for token");
+            LOG.info("hasRefresh == " + (tokenResponse.getRefreshToken() != null));
+            LOG.info("Exchanging authCode: " + authCode + " for token");
             Credential credential = new Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
                     .setJsonFactory(com.google.api.client.json.gson.GsonFactory.getDefaultInstance())
                     .setTransport(HTTPTransport)
@@ -220,7 +222,7 @@ public class PGSAuthenticator implements Authenticator {
             boolean ok = verifyPlayer(player, applicationId,
                     HTTPTransport, GsonFactory.getDefaultInstance());
 
-            System.out.println("PGS verification success: Player_id " + player.getPlayerId());
+            LOG.info("PGS verification success: Player_id " + player.getPlayerId());
 
             return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
 
