@@ -58,6 +58,7 @@ public class DeviceProxyResource {
       @Context UriInfo uriInfo,
       @HeaderParam("Origin") String request_origin,
       @FormParam("pgs_player_id") String pgs_player_id,
+      @FormParam("pgs_auth_code") String pgs_auth_code,
       @FormParam("client_id") String client_id,
       @FormParam("scope") String scope,
       @FormParam("redirect_uri") String redirect_uri,
@@ -74,12 +75,14 @@ public class DeviceProxyResource {
     Map<String, String> requestBodyParams = new HashMap<>();
 
     if (pgs_player_id != null) {
-      requestBodyParams.put("pgs_player_id", pgs_player_id);
+      addParamToMap(requestBodyParams, "pgs_player_id", pgs_player_id);
       LOG.infof("PlayerID supplied, will try silent login %s", pgs_player_id);
     } else {
       LOG.info("No player ID. Will fall back to Device Flow");
     }
+    
     addParamToMap(requestBodyParams, "client_id", client_id);
+    addParamToMap(requestBodyParams, "pgs_auth_code", pgs_auth_code);
     addParamToMap(requestBodyParams, "code_challenge", code_challenge);
     addParamToMap(requestBodyParams, "code_challenge_method", code_challenge_method);
     addParamToMap(requestBodyParams, "state", state);
