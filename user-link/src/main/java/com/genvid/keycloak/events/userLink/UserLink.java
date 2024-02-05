@@ -1,6 +1,7 @@
 
 package com.genvid.keycloak.events.userLink;
 
+import org.jboss.logging.Logger;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.EventType;
@@ -13,12 +14,15 @@ import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
 import com.amazonaws.services.dynamodbv2.document.DynamoDB;
 import com.amazonaws.services.dynamodbv2.document.Item;
 import com.amazonaws.services.dynamodbv2.document.Table;
+import com.amazonaws.services.dynamodbv2.document.spec.DeleteItemSpec;
 
 public class UserLink implements EventListenerProvider {
     static AmazonDynamoDB client;
     static DynamoDB dynamoDB;
 
     private final KeycloakSession session;
+
+    private static final Logger LOG = Logger.getLogger(UserLink.class);
 
     public UserLink(KeycloakSession session) {
         this.session = session;
@@ -38,9 +42,20 @@ public class UserLink implements EventListenerProvider {
             AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
             String playerID = authSession.getClientNote("playerID");
             if (playerID != null) {
-                System.out.println("Player ID detected, linking player...");;
+                LOG.info("Login: Player ID detected, linking player...");
                 linkPlayerToUser(playerID, userID);
             }
+            return;
+        }
+
+        if (event.getType() == EventType.LOGOUT) {
+            AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
+            String playerID = authSession.getClientNote("playerID");
+            if (playerID != null) {
+                LOG.info("Logout: Player ID detected, unlinking player...");
+                unlinkPlayerFromUser(playerID);
+            }
+            return;
         }
     }
 
@@ -50,18 +65,38 @@ public class UserLink implements EventListenerProvider {
             Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
             if (item == null) {
                 Item newItem = new Item().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID)
-                    .withString("userID", userID);
+                        .withString("userID", userID);
 
                 table.putItem(newItem);
 
-                System.out.println("Successfully linked playerID " + playerID + " to user " + userID);
+                LOG.infof("Successfully linked playerID [%s] to user [%s]", playerID, userID);
             } else {
-                System.out.println("Player already linked, skipping.");
+                LOG.info("Player already linked, skipping.");
             }
 
         } catch (Exception e) {
-            System.err.println("Create items failed.");
-            System.err.println(e.getMessage());        
+            LOG.error("Create items failed.");
+            LOG.error(e.getMessage());
+        }
+    }
+
+    private void unlinkPlayerFromUser(String playerID) {
+        Table table = dynamoDB.getTable("kc_pgs_players");
+        try {
+            Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
+            if (item == null) {
+                LOG.infof("PlayerID [%s] not linked, skipping...", playerID);
+                return;
+            }
+
+            DeleteItemSpec deleteItemSpec = new DeleteItemSpec().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID);
+            table.deleteItem(deleteItemSpec);
+
+            LOG.infof("Unlinked playerID [%s]", playerID);
+
+        } catch (Exception e) {
+            LOG.errorf("Error unlinking player [%s]", playerID);
+            LOG.error(e.getMessage());
         }
     }
 
