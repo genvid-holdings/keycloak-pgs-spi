@@ -1,0 +1,18 @@
+image: maven:3.9.6
+
+definitions:
+  steps:
+    - step: &verify
+        name: Build and Test
+        caches:
+          - maven
+        script:
+          - mvn -B verify --file pom.xml
+        after-script:
+            # Collect checkstyle check results if any and convert to Bitbucket Code Insights.
+          - pipe: atlassian/checkstyle-report:0.3.0
+
+pipelines:
+  default:
+    parallel:
+      - step: *verify
