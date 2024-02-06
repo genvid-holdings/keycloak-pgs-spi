@@ -24,7 +24,6 @@ import com.amazonaws.services.dynamodbv2.document.Item;
 import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
-import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.google.api.client.http.HttpExecuteInterceptor;
 import com.google.api.client.http.javanet.NetHttpTransport;
@@ -38,6 +37,7 @@ import com.google.api.client.http.HttpRequest;
 public class PGSAuthenticator implements Authenticator {
     static AmazonDynamoDB client;
     static DynamoDB dynamoDB;
+    static String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
 
     // Static HTTP transport factory used by the API to communicate with the
     // Game Services API.
@@ -56,75 +56,78 @@ public class PGSAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
+
         LOG.info("authenticator PGS called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String playerID = queryParams.getFirst("pgs_player_id");
         String authcode = queryParams.getFirst("pgs_auth_code");
-
+        LOG.infof("playerID [%s], authcode [%s]", playerID, authcode);
         boolean reportFailureOnAuthenticationFailure = queryParams.getFirst("fail_request_if_pgs_fails") != null;
-
-        if (playerID == null || playerID == "") {
-            LOG.info("PlayerID param not present");
-            if (reportFailureOnAuthenticationFailure)
-                context.failure(AuthenticationFlowError.UNKNOWN_USER);
-            else
-                context.attempted();
-            return;
-        }
-
-        AuthenticationSessionModel authSession = context.getAuthenticationSession();
-        authSession.setClientNote("playerID", playerID);
-
-        LOG.infof("PlayerID: %s", playerID);
-        LOG.infof("AuthCode: %s", authcode);
-
-        String clientSecret = System.getenv("PGS_CLIENT_SECRET");
-
-        if (clientSecret != null && authcode != null) {
-            // Check authentication Code
-            Player player = new Player();
-            player.setPlayerId(playerID);
-            Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(authcode, player);
-            LOG.info("Secret and auth are not null, doing the check");
-            if (auth_error.isPresent()) {
-                LOG.error("PGS Login not successful");
-                context.attempted();
+        try {
+            if (playerID == null || playerID == "") {
+                if (reportFailureOnAuthenticationFailure)
+                    context.failure(AuthenticationFlowError.UNKNOWN_USER);
+                else
+                    context.attempted();
                 return;
             }
-        } else if (clientSecret == null) {
-            LOG.info("Secret is empty");
-        } else if (authcode == null) {
-            LOG.info("authcode is empty");
-        }
 
-        KeycloakSession session = context.getSession();
+            AuthenticationSessionModel authSession = context.getAuthenticationSession();
+            authSession.setClientNote("playerID", playerID);
 
-        RealmModel realm = context.getRealm();
-        String userId = this.getUserIdByPlayerID(playerID);
-        if (userId == "") {
-            LOG.infof("PlayerID is not linked %s", playerID);
+            String clientSecret = System.getenv("PGS_CLIENT_SECRET");
+
+            if (clientSecret != null && authcode != null) {
+                // Check authentication Code
+                Player player = new Player();
+                player.setPlayerId(playerID);
+                Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(authcode, player);
+                if (auth_error.isPresent()) {
+                    LOG.error("PGS Login not successful");
+                    context.attempted();
+                    return;
+                }
+            } else if (authcode == null) {
+                // TODO disallow bypass on prod
+                LOG.info("authcode is empty");
+            }
+
+            KeycloakSession session = context.getSession();
+
+            RealmModel realm = context.getRealm();
+            String userId = this.getUserIdByPlayerID(playerID);
+            if (userId == "") {
+                LOG.infof("PlayerID is not linked %s", playerID);
+                if (reportFailureOnAuthenticationFailure)
+                    context.failure(AuthenticationFlowError.UNKNOWN_USER);
+                else
+                    context.attempted();
+                return;
+
+            }
+
+            DatastoreProvider p = ((DatastoreProvider) session.getProvider(DatastoreProvider.class));
+            UserModel existingUser = p.users().getUserById(realm, userId);
+            if (existingUser == null) {
+                LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
+                if (reportFailureOnAuthenticationFailure)
+                    context.failure(AuthenticationFlowError.UNKNOWN_USER);
+                else
+                    context.attempted();
+                return;
+            }
+            context.setUser(existingUser);
+            LOG.infof("Successful login with PGS userID [%s], PlayerID [%s] ", userId, playerID);
+            context.success();
+        } catch (Exception e) {
+            LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
             if (reportFailureOnAuthenticationFailure)
                 context.failure(AuthenticationFlowError.UNKNOWN_USER);
             else
                 context.attempted();
             return;
-
         }
 
-        DatastoreProvider p = ((DatastoreProvider) session.getProvider(DatastoreProvider.class));
-        UserModel existingUser = p.users().getUserById(realm, userId);
-        if (existingUser == null) {
-            LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
-            if (reportFailureOnAuthenticationFailure)
-                context.failure(AuthenticationFlowError.UNKNOWN_USER);
-            else
-                context.attempted();
-            return;
-        }
-        LOG.info("PGS authenticator success!");
-        context.setUser(existingUser);
-        LOG.infof("Successful login with PGS userID [%s], PlayerID [%s] ", userId, playerID);
-        context.success();
     }
 
     private String getUserIdByPlayerID(String playerID) {
@@ -173,42 +176,31 @@ public class PGSAuthenticator implements Authenticator {
     private Optional<AuthenticationFlowError> exchangeAuthCode(String authCode, Player player) {
         try {
 
-            // PGS_CLIENT_SECRET is a json string containing the contents of the
-            // client_secret.json file downloaded from the Google API
-            // console.
-            String clientSecret = System.getenv("PGS_CLIENT_SECRET");
-
-            // If the env var isn't set, we can't access any APIs, so return
+            String clientSecret = System.getenv("PGS_GOOGLE_SECRET");
+            String clientID = System.getenv("PGS_CLIENT_CLIENTID");
+            String applicationId = System.getenv("PGS_GOOGLE_APPLICATIONID");
+            // If the envs var aren't set, we can't access any APIs, so return
             // an error.
-            if (clientSecret == null) {
-                LOG.info("env var PGS_CLIENT_SECRET not set");
-
-                return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
+            if (clientSecret == null || clientID == null || applicationId == null) {
+                LOG.error("PGS Google OAUTH client env vars not set properly");
+                return Optional.of(AuthenticationFlowError.CREDENTIAL_SETUP_REQUIRED);
             }
-
-            GoogleClientSecrets clientSecrets = GoogleClientSecrets.load(
-                    GsonFactory.getDefaultInstance(), new StringReader(clientSecret));
-
-            // Extract the application id of the game from the client id.
-            String applicationId = extractApplicationId(clientSecrets
-                    .getDetails().getClientId());
 
             GoogleTokenResponse tokenResponse = new GoogleAuthorizationCodeTokenRequest(
                     HTTPTransport,
                     GsonFactory.getDefaultInstance(),
-                    "https://oauth2.googleapis.com/token",
-                    clientSecrets.getDetails().getClientId(),
-                    clientSecrets.getDetails().getClientSecret(),
+                    googleTokenEndpoint,
+                    clientID,
+                    clientSecret,
                     authCode,
                     "")
                     .execute();
 
-            LOG.info("hasRefresh == " + (tokenResponse.getRefreshToken() != null));
             LOG.info("Exchanging authCode: " + authCode + " for token");
             Credential credential = new Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
                     .setJsonFactory(com.google.api.client.json.gson.GsonFactory.getDefaultInstance())
                     .setTransport(HTTPTransport)
-                    .setTokenServerEncodedUrl("https://www.googleapis.com/oauth2/v4/token")
+                    .setTokenServerEncodedUrl(googleTokenEndpoint)
                     .setClientAuthentication(new HttpExecuteInterceptor() {
                         @Override
                         public void intercept(HttpRequest request) throws IOException {
@@ -222,28 +214,14 @@ public class PGSAuthenticator implements Authenticator {
             boolean ok = verifyPlayer(player, applicationId,
                     HTTPTransport, GsonFactory.getDefaultInstance());
 
-            LOG.info("PGS verification success: Player_id " + player.getPlayerId());
-
+            LOG.info("Google authcode exchange success: Player_id " + player.getPlayerId());
             return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
 
         } catch (IOException e) {
-            e.printStackTrace();
+            LOG.error(e.getMessage());
         }
 
         return Optional.of(AuthenticationFlowError.INTERNAL_ERROR);
-    }
-
-    /**
-     * Small helper function to parse the client id string and extract the
-     * application Id to use with the Games API.
-     *
-     * @param clientId - the client id for the web app.
-     * @return the applicationId, or empty string if a problem.
-     */
-    private String extractApplicationId(String clientId) {
-        // Grab the digits before the -.
-        int idx = clientId.indexOf("-");
-        return (idx > 0) ? clientId.substring(0, idx) : "";
     }
 
     /**
