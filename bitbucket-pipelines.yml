@@ -38,5 +38,5 @@ pipelines:
     main:
       - parallel:
           - step: *verify
-          - step: lint
+          - step: *lint
       - step: *version
