@@ -17,8 +17,8 @@ import com.amazonaws.services.dynamodbv2.document.Table;
 import com.amazonaws.services.dynamodbv2.document.spec.DeleteItemSpec;
 
 public class UserLink implements EventListenerProvider {
-    static AmazonDynamoDB client;
-    static DynamoDB dynamoDB;
+    private static AmazonDynamoDB client;
+    private static DynamoDB dynamoDB;
 
     private final KeycloakSession session;
 
@@ -89,7 +89,8 @@ public class UserLink implements EventListenerProvider {
                 return;
             }
 
-            DeleteItemSpec deleteItemSpec = new DeleteItemSpec().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID);
+            DeleteItemSpec deleteItemSpec = new DeleteItemSpec().withPrimaryKey("playerID", playerID, "gamePlayerID",
+                    playerID);
             table.deleteItem(deleteItemSpec);
 
             LOG.infof("Unlinked playerID [%s]", playerID);

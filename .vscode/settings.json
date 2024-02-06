@@ -1,7 +1,13 @@
 {
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.compile.nullAnalysis.mode": "automatic",
-  "java.format.settings.profile": "GoogleStyle",
+  "java.format.settings.profile": "SunStyle",
   "editor.formatOnPaste": true,
   "editor.formatOnSave": true,
+  "java.autobuild.enabled": true,
+  "java.checkstyle.properties": {
+    "basedir": "${workspaceFolder}"
+  },
+  "java.checkstyle.configuration": "${workspaceFolder}/checkstyle.xml",
+  "java.checkstyle.version": "9.3",
 }

@@ -1,7 +1,6 @@
 package com.genvid.keycloak.auth.pgs;
 
 import java.io.IOException;
-import java.io.StringReader;
 
 import javax.ws.rs.core.MultivaluedMap;
 
@@ -35,13 +34,13 @@ import com.google.common.base.Optional;
 import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
-    static AmazonDynamoDB client;
-    static DynamoDB dynamoDB;
-    static String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
+    private static AmazonDynamoDB client;
+    private static DynamoDB dynamoDB;
+    private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
 
     // Static HTTP transport factory used by the API to communicate with the
     // Game Services API.
-    private static NetHttpTransport HTTPTransport = new NetHttpTransport();
+    private static NetHttpTransport httpTransport = new NetHttpTransport();
 
     private static final Logger LOG = Logger.getLogger(PGSAuthenticator.class);
 
@@ -65,10 +64,11 @@ public class PGSAuthenticator implements Authenticator {
         boolean reportFailureOnAuthenticationFailure = queryParams.getFirst("fail_request_if_pgs_fails") != null;
         try {
             if (playerID == null || playerID == "") {
-                if (reportFailureOnAuthenticationFailure)
+                if (reportFailureOnAuthenticationFailure) {
                     context.failure(AuthenticationFlowError.UNKNOWN_USER);
-                else
+                } else {
                     context.attempted();
+                }
                 return;
             }
 
@@ -81,8 +81,8 @@ public class PGSAuthenticator implements Authenticator {
                 // Check authentication Code
                 Player player = new Player();
                 player.setPlayerId(playerID);
-                Optional<AuthenticationFlowError> auth_error = exchangeAuthCode(authcode, player);
-                if (auth_error.isPresent()) {
+                Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player);
+                if (authError.isPresent()) {
                     LOG.error("PGS Login not successful");
                     context.attempted();
                     return;
@@ -98,10 +98,11 @@ public class PGSAuthenticator implements Authenticator {
             String userId = this.getUserIdByPlayerID(playerID);
             if (userId == "") {
                 LOG.infof("PlayerID is not linked %s", playerID);
-                if (reportFailureOnAuthenticationFailure)
+                if (reportFailureOnAuthenticationFailure) {
                     context.failure(AuthenticationFlowError.UNKNOWN_USER);
-                else
+                } else {
                     context.attempted();
+                }
                 return;
 
             }
@@ -110,10 +111,11 @@ public class PGSAuthenticator implements Authenticator {
             UserModel existingUser = p.users().getUserById(realm, userId);
             if (existingUser == null) {
                 LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
-                if (reportFailureOnAuthenticationFailure)
+                if (reportFailureOnAuthenticationFailure) {
                     context.failure(AuthenticationFlowError.UNKNOWN_USER);
-                else
+                } else {
                     context.attempted();
+                }
                 return;
             }
             context.setUser(existingUser);
@@ -121,10 +123,11 @@ public class PGSAuthenticator implements Authenticator {
             context.success();
         } catch (Exception e) {
             LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
-            if (reportFailureOnAuthenticationFailure)
+            if (reportFailureOnAuthenticationFailure) {
                 context.failure(AuthenticationFlowError.UNKNOWN_USER);
-            else
+            } else {
                 context.attempted();
+            }
             return;
         }
 
@@ -187,7 +190,7 @@ public class PGSAuthenticator implements Authenticator {
             }
 
             GoogleTokenResponse tokenResponse = new GoogleAuthorizationCodeTokenRequest(
-                    HTTPTransport,
+                    httpTransport,
                     GsonFactory.getDefaultInstance(),
                     googleTokenEndpoint,
                     clientID,
@@ -199,7 +202,7 @@ public class PGSAuthenticator implements Authenticator {
             LOG.info("Exchanging authCode: " + authCode + " for token");
             Credential credential = new Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
                     .setJsonFactory(com.google.api.client.json.gson.GsonFactory.getDefaultInstance())
-                    .setTransport(HTTPTransport)
+                    .setTransport(httpTransport)
                     .setTokenServerEncodedUrl(googleTokenEndpoint)
                     .setClientAuthentication(new HttpExecuteInterceptor() {
                         @Override
@@ -212,7 +215,7 @@ public class PGSAuthenticator implements Authenticator {
             player.setCredential(credential);
 
             boolean ok = verifyPlayer(player, applicationId,
-                    HTTPTransport, GsonFactory.getDefaultInstance());
+                    httpTransport, GsonFactory.getDefaultInstance());
 
             LOG.info("Google authcode exchange success: Player_id " + player.getPlayerId());
             return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
@@ -228,7 +231,7 @@ public class PGSAuthenticator implements Authenticator {
      * Checks that the access token has access to the Games API, and that
      * the player id used by the client matches the playerId associated
      * with the accessToken.
-     * 
+     *
      * @param player
      * @param applicationId
      * @param transport

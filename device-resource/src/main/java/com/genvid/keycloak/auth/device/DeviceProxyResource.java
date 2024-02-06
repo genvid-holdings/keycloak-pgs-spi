@@ -25,14 +25,11 @@ import java.util.Optional;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.io.IOException;
-import java.lang.InterruptedException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 /**
- * {@code
- * curl -v http://localhost:8080/realms/MILE/auth-custom/device 
- * }
+ * { @code curl -v http://localhost:8080/realms/MILE/auth-custom/device }.
  */
 public class DeviceProxyResource {
 
@@ -47,7 +44,7 @@ public class DeviceProxyResource {
   }
 
   public static class AuthDeviceResponse {
-    public String redirect_uri;
+    public String redirectUri;
   }
 
   @POST
@@ -56,48 +53,48 @@ public class DeviceProxyResource {
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   public Response deviceFlowWithPGS(
       @Context UriInfo uriInfo,
-      @HeaderParam("Origin") String request_origin,
-      @FormParam("pgs_player_id") String pgs_player_id,
-      @FormParam("pgs_auth_code") String pgs_auth_code,
-      @FormParam("client_id") String client_id,
+      @HeaderParam("Origin") String requestOrigin,
+      @FormParam("pgs_player_id") String pgsPlayerId,
+      @FormParam("pgs_auth_code") String pgsAuthCode,
+      @FormParam("client_id") String clientId,
       @FormParam("scope") String scope,
-      @FormParam("redirect_uri") String redirect_uri,
+      @FormParam("redirect_uri") String redirectUri,
       @FormParam("state") String state,
-      @FormParam("response_mode") String response_mode,
+      @FormParam("response_mode") String responseMode,
       @FormParam("nonce") String nonce,
-      @FormParam("response_type") String response_type,
-      @FormParam("code_challenge") String code_challenge,
-      @FormParam("code_challenge_method") String code_challenge_method) {
+      @FormParam("response_type") String responseType,
+      @FormParam("code_challenge") String codeChallenge,
+      @FormParam("code_challenge_method") String codeChallengeMethod) {
 
     LOG.info("Device flow SPI called");
     this.uriInfo = uriInfo;
 
     Map<String, String> requestBodyParams = new HashMap<>();
 
-    if (pgs_player_id != null) {
-      addParamToMap(requestBodyParams, "pgs_player_id", pgs_player_id);
-      LOG.infof("PlayerID supplied, will try silent login %s", pgs_player_id);
+    if (pgsPlayerId != null) {
+      addParamToMap(requestBodyParams, "pgs_player_id", pgsPlayerId);
+      LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
     } else {
       LOG.info("No player ID. Will fall back to Device Flow");
     }
-    
-    addParamToMap(requestBodyParams, "client_id", client_id);
-    addParamToMap(requestBodyParams, "pgs_auth_code", pgs_auth_code);
-    addParamToMap(requestBodyParams, "code_challenge", code_challenge);
-    addParamToMap(requestBodyParams, "code_challenge_method", code_challenge_method);
+
+    addParamToMap(requestBodyParams, "client_id", clientId);
+    addParamToMap(requestBodyParams, "pgs_auth_code", pgsAuthCode);
+    addParamToMap(requestBodyParams, "code_challenge", codeChallenge);
+    addParamToMap(requestBodyParams, "code_challenge_method", codeChallengeMethod);
     addParamToMap(requestBodyParams, "state", state);
-    addParamToMap(requestBodyParams, "response_mode", response_mode);
-    addParamToMap(requestBodyParams, "response_type", response_type);
+    addParamToMap(requestBodyParams, "response_mode", responseMode);
+    addParamToMap(requestBodyParams, "response_type", responseType);
     addParamToMap(requestBodyParams, "scope", scope);
     addParamToMap(requestBodyParams, "nonce", nonce);
-    addParamToMap(requestBodyParams, "redirect_uri", redirect_uri);
+    addParamToMap(requestBodyParams, "redirect_uri", redirectUri);
     addParamToMap(requestBodyParams, "fail_request_if_pgs_fails", "1");
 
-    if (pgs_player_id != null) {
+    if (pgsPlayerId != null) {
       try {
         HttpResponse<String> responseFromPGS = this.sendPGSLoginRequest(requestBodyParams);
         if (responseFromPGS != null) {
-          Response response = sendPGSLoginResponseOnSuccess(responseFromPGS, request_origin);
+          Response response = sendPGSLoginResponseOnSuccess(responseFromPGS, requestOrigin);
           if (response != null) {
             // PGS succeeded
             return response;
@@ -111,23 +108,23 @@ public class DeviceProxyResource {
 
     try {
       HttpResponse<String> deviceFlowResponse = sendDeviceFlowRequest(requestBodyParams);
-      return sendDeviceFlowResponse(deviceFlowResponse, request_origin);
+      return sendDeviceFlowResponse(deviceFlowResponse, requestOrigin);
     } catch (Exception e) {
       LOG.errorf("Exception when initiating DeviceFlow: " + e.getMessage());
       return Response.status(500)
-          .header("Access-Control-Allow-Origin", request_origin)
+          .header("Access-Control-Allow-Origin", requestOrigin)
           .entity("Failed device flow")
           .build();
     }
   }
 
-  private void addParamToMap(Map<String, String> requestBodyParams, String param_name, String param_value) {
-    if (param_value != null) {
-      requestBodyParams.put(param_name, param_value);
+  private void addParamToMap(Map<String, String> requestBodyParams, String paramName, String paramValue) {
+    if (paramValue != null) {
+      requestBodyParams.put(paramName, paramValue);
     }
   }
 
-  private Response sendPGSLoginResponseOnSuccess(HttpResponse<String> response, String request_origin)
+  private Response sendPGSLoginResponseOnSuccess(HttpResponse<String> response, String requestOrigin)
       throws JsonProcessingException {
     if (response.statusCode() != HttpStatus.SC_MOVED_TEMPORARILY) {
       // Cannot proceed if PGS authenticator did not respond with success
@@ -142,17 +139,17 @@ public class DeviceProxyResource {
 
     LOG.info("Returning 200, PGS succeeded");
     AuthDeviceResponse resp = new AuthDeviceResponse();
-    resp.redirect_uri = location.get();
+    resp.redirectUri = location.get();
     ObjectMapper objectMapper = new ObjectMapper();
     String json = objectMapper.writeValueAsString(resp);
     return Response.status(Response.Status.OK)
         .entity(json)
         .header("Content-Type", "application/json")
-        .header("Access-Control-Allow-Origin", request_origin)
+        .header("Access-Control-Allow-Origin", requestOrigin)
         .build();
   }
 
-  private Response sendDeviceFlowResponse(HttpResponse<String> httpResponse, String request_origin)
+  private Response sendDeviceFlowResponse(HttpResponse<String> httpResponse, String requestOrigin)
       throws JsonProcessingException {
     int statusCode = httpResponse.statusCode();
     String responseBody = httpResponse.body();
@@ -161,7 +158,7 @@ public class DeviceProxyResource {
     if (responseBody != null) {
       responseBuilder.entity(responseBody);
     }
-    responseBuilder.header("Access-Control-Allow-Origin", request_origin);
+    responseBuilder.header("Access-Control-Allow-Origin", requestOrigin);
     return responseBuilder.build();
   }
 

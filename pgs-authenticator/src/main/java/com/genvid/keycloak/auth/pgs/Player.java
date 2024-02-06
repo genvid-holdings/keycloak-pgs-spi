@@ -17,6 +17,7 @@ public class Player {
     public Player() {
         playerId = "";
     }
+
     public String getPlayerId() {
         return playerId;
     }

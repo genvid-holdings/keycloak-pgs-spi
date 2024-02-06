@@ -11,8 +11,15 @@ definitions:
         after-script:
             # Collect checkstyle check results if any and convert to Bitbucket Code Insights.
           - pipe: atlassian/checkstyle-report:0.3.0
+    - step: &lint
+        name: Lint
+        caches:
+          - maven
+        script:
+          - mvn checkstyle:check
 
 pipelines:
   default:
-    parallel:
+    - parallel:
       - step: *verify
+      - step: *lint
