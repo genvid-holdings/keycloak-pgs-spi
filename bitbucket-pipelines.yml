@@ -25,6 +25,7 @@ definitions:
         script:
           - mvn build-helper:parse-version versions:set@patch
           - git add **/pom.xml
+          - git status
           - git commit -m "[skip ci] Update project versions"
           - git push
 
@@ -33,7 +34,7 @@ pipelines:
     - parallel:
         - step: *verify
         - step: *lint
-  
+
   branches:
     main:
       - parallel:
