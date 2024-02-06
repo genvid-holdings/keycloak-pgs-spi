@@ -24,7 +24,7 @@ definitions:
           - maven
         script:
           - mvn build-helper:parse-version versions:set@patch
-          - git add **/pom.xml
+          - git add **/*pom.xml
           - git status
           - git commit -m "[skip ci] Update project versions"
           - git push
