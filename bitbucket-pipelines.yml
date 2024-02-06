@@ -33,8 +33,10 @@ pipelines:
     - parallel:
         - step: *verify
         - step: *lint
-  main:
-    - parallel:
-        - step: *verify
-        - step: lint
-    - step: *version
+  
+  branches:
+    main:
+      - parallel:
+          - step: *verify
+          - step: lint
+      - step: *version
