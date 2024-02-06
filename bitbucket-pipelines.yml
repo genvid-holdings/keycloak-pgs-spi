@@ -9,7 +9,7 @@ definitions:
         script:
           - mvn -B verify --file pom.xml
         after-script:
-            # Collect checkstyle check results if any and convert to Bitbucket Code Insights.
+          # Collect checkstyle check results if any and convert to Bitbucket Code Insights.
           - pipe: atlassian/checkstyle-report:0.3.0
     - step: &lint
         name: Lint
@@ -18,8 +18,23 @@ definitions:
         script:
           - mvn checkstyle:check
 
+    - step: &version
+        name: Increment Version
+        caches:
+          - maven
+        script:
+          - mvn build-helper:parse-version versions:set@patch
+          - git add **/pom.xml
+          - git commit -m "[skip ci] Update project versions"
+          - git push
+
 pipelines:
   default:
     - parallel:
-      - step: *verify
-      - step: *lint
+        - step: *verify
+        - step: *lint
+  main:
+    - parallel:
+        - step: *verify
+        - step: lint
+    - step: *version
