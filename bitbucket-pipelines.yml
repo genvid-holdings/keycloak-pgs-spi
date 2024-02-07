@@ -80,8 +80,10 @@ definitions:
           - git clone git@bitbucket.org:genvidtech/tnr-keycloak-server.git
           - >
             cd tnr-keycloak-server;
-            git push -d origin deploy-spi-$VERSION &>/dev/null;
-            git branch -D deploy-spi-$VERSION &>/dev/null; 
+            set +e;
+            git push -d origin deploy-spi-$VERSION;
+            git branch -D deploy-spi-$VERSION;
+            set -e;
             git checkout -b deploy-spi-$VERSION;
             cd ../;
           - mvn package
