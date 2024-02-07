@@ -23,3 +23,12 @@ In Keycloak admin console:
 // TODO
 
 1. Add pgs authenticator in the authentication flow
+
+## Pipelines and Versioning
+
+On merge to main, the SPIs will be updated to the next patch version.
+Releases are manually triggered via `release-to-prod` and `release-to-dev`
+
+`release-to-prod` will update the current head of main to the next minor version, tag the release, generate the new jar files, and push them the tnr-keycloak-server's main branch. It will then trigger a release to prod
+
+`release-to-dev` will generate the new jar files from head of main, push them to a feature branch on tnr-keycloak-server and then deploy that branch to dev. Note: the branch will NOT persist between runs

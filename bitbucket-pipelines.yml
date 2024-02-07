@@ -23,6 +23,7 @@ definitions:
         caches:
           - maven
         script:
+          - git pull
           - mvn build-helper:parse-version versions:set@patch
           - git add pom.xml **/pom.xml
           - git status
@@ -42,6 +43,84 @@ definitions:
             VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
             git tag -a $VERSION -m "Release $VERSION";
             git push origin $VERSION;
+
+    - step: &merge-to-keycloak-main
+        name: Merge SPIs to keycloak main branch
+        caches:
+          - maven
+        script:
+          - export VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
+          - apt-get update
+          - apt install --assume-yes --no-install-recommends git openssh-client
+          - git config --global user.name bitbucket-pipelines
+          - git config --global user.email commits-noreply@genvidtech.com
+          - git clone git@bitbucket.org:genvidtech/tnr-keycloak-server.git
+          - mvn package
+          - >
+            rm tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/device-resource*;
+            cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
+            cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
+            cp device-resource/target/device-resource-$VERSION.jar tnr-keycloak-server/providers;
+          - >
+            cd tnr-keycloak-server;
+            git add providers/;
+            git commit -m "[skip ci] Update SPI providers to version $VERSION";
+            git push;
+
+    - step: &merge-to-keycloak-branch
+        name: Merge SPIS to a keycloak temp branch
+        caches:
+          - maven
+        script:
+          - export VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
+          - apt-get update
+          - apt install --assume-yes --no-install-recommends git openssh-client
+          - git config --global user.name bitbucket-pipelines
+          - git config --global user.email commits-noreply@genvidtech.com
+          - git clone git@bitbucket.org:genvidtech/tnr-keycloak-server.git
+          - >
+            cd tnr-keycloak-server;
+            git push -d origin deploy-spi-$VERSION &>/dev/null;
+            git branch -D deploy-spi-$VERSION;
+            git checkout -b deploy-spi-$VERSION;
+            cd ../;
+          - mvn package
+          - >
+            rm tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/device-resource*;
+            cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
+            cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
+            cp device-resource/target/device-resource-$VERSION.jar tnr-keycloak-server/providers;
+          - >
+            cd tnr-keycloak-server;
+            git add providers/;
+            git commit -m "[skip ci] Update SPI providers to version ${VERSION}";
+            git push --set-upstream origin deploy-spi-$VERSION;
+
+    - step: &trigger-deployment-dev
+        name: Trigger Keycloak deployment on DEV
+        script:
+          - export VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
+          - pipe: atlassian/trigger-pipeline:5.4.0
+            variables:
+              REPOSITORY: "tnr-keycloak-server"
+              REF_TYPE: "branch"
+              REF_NAME: "deploy-spi-${VERSION}"
+              WAIT: "true"
+              CUSTOM_PIPELINE_NAME: "deploy_on_dev"
+              BITBUCKET_ACCESS_TOKEN: $TRIGGER_TOKEN
+
+    - step: &trigger-deployment-prod
+        name: Trigger Keycloak deployment on PROD
+        script:
+          - pipe: atlassian/trigger-pipeline:5.4.0
+            variables:
+              REPOSITORY: "tnr-keycloak-server"
+              REF_TYPE: "branch"
+              REF_NAME: "main"
+              WAIT: "true"
+              CUSTOM_PIPELINE_NAME: "deploy_on_prod"
+              BITBUCKET_ACCESS_TOKEN: $TRIGGER_TOKEN
+
 pipelines:
   default:
     - parallel:
@@ -51,6 +130,12 @@ pipelines:
   custom:
     release_to_prod:
       - step: *tag
+      - step: *merge-to-keycloak-main
+      - step: *trigger-deployment-prod
+
+    release_to_dev:
+      - step: *merge-to-keycloak-branch
+      - step: *trigger-deployment-dev
 
   branches:
     main:
