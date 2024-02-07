@@ -39,9 +39,9 @@ definitions:
           - git commit -m "[skip ci] Update version for release"
           - git push
           - >
-            VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-            git tag -a $VERSION -m "Release $VERSION"
-            git push origin $VERSION
+            VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
+            git tag -a $VERSION -m "Release $VERSION";
+            git push origin $VERSION;
 pipelines:
   default:
     - parallel:
@@ -51,7 +51,7 @@ pipelines:
   custom:
     release_to_prod:
       - step: *tag
-      
+
   branches:
     main:
       - parallel:
