@@ -29,12 +29,29 @@ definitions:
           - git commit -m "[skip ci] Update project versions"
           - git push
 
+    - step: &tag
+        name: Tag New Version For Release
+        caches:
+          - maven
+        script:
+          - mvn build-helper:parse-version versions:set@minor
+          - git add pom.xml **/pom.xml
+          - git commit -m "[skip ci] Update version for release"
+          - git push
+          - >
+            VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+            git tag -a $VERSION -m "Release $VERSION"
+            git push origin $VERSION
 pipelines:
   default:
     - parallel:
         - step: *verify
         - step: *lint
 
+  custom:
+    release_to_prod:
+      - step: *tag
+      
   branches:
     main:
       - parallel:
