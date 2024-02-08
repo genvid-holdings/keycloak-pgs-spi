@@ -57,10 +57,10 @@ definitions:
           - git clone git@bitbucket.org:genvidtech/tnr-keycloak-server.git
           - mvn package
           - >
-            rm tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/device-resource*;
+            rm tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource*;
             cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
-            cp device-resource/target/device-resource-$VERSION.jar tnr-keycloak-server/providers;
+            cp pgs-resource/target/pgs-resource-$VERSION.jar tnr-keycloak-server/providers;
           - >
             cd tnr-keycloak-server;
             git add providers/;
@@ -88,10 +88,10 @@ definitions:
             cd ../;
           - mvn package
           - >
-            rm tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/device-resource*;
+            rm tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource*;
             cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
-            cp device-resource/target/device-resource-$VERSION.jar tnr-keycloak-server/providers;
+            cp pgs-resource/target/pgs-resource-$VERSION.jar tnr-keycloak-server/providers;
           - >
             cd tnr-keycloak-server;
             git add providers/;

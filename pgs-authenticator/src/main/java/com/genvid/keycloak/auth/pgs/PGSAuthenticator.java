@@ -123,6 +123,7 @@ public class PGSAuthenticator implements Authenticator {
             context.success();
         } catch (Exception e) {
             LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
+            e.printStackTrace();
             if (reportFailureOnAuthenticationFailure) {
                 context.failure(AuthenticationFlowError.UNKNOWN_USER);
             } else {
@@ -137,7 +138,6 @@ public class PGSAuthenticator implements Authenticator {
         Table table = dynamoDB.getTable("kc_pgs_players");
 
         Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
-
         if (item == null) {
             return "";
         } else {

@@ -3,17 +3,17 @@ package com.genvid.keycloak.auth.device;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.services.resource.RealmResourceProvider;
 
-public class DeviceProxyResourceProvider implements RealmResourceProvider {
+public class PGSProxyResourceProvider implements RealmResourceProvider {
 
     private final KeycloakSession session;
 
-    public DeviceProxyResourceProvider(KeycloakSession session) {
+    public PGSProxyResourceProvider(KeycloakSession session) {
         this.session = session;
     }
 
     @Override
     public Object getResource() {
-        return new DeviceProxyResource(session);
+        return new PGSProxyResource(session);
     }
 
     @Override

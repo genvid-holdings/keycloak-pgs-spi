@@ -5,10 +5,10 @@
 >
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
-    <artifactId>device-resource</artifactId>
+    <artifactId>pgs-resource</artifactId>
     <version>0.2.4</version>
-    <name>DeviceFlowResource</name>
-    <description>Device Flow Proxy Resource</description>
+    <name>PGSFlowResource</name>
+    <description>PGS Proxy Resource forwards calls to PGS authenticator</description>
     <url>https://github.com/genvid/keycloak-pgs-identity-provider</url>
 
    <parent>

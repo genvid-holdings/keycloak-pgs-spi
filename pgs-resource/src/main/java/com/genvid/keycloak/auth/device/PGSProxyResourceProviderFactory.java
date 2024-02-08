@@ -6,13 +6,13 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.services.resource.RealmResourceProvider;
 import org.keycloak.services.resource.RealmResourceProviderFactory;
 
-public class DeviceProxyResourceProviderFactory implements RealmResourceProviderFactory {
+public class PGSProxyResourceProviderFactory implements RealmResourceProviderFactory {
 
     static final String ID = "auth-custom";
 
     @Override
     public RealmResourceProvider create(KeycloakSession session) {
-        return new DeviceProxyResourceProvider(session);
+        return new PGSProxyResourceProvider(session);
     }
 
     @Override

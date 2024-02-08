@@ -17,6 +17,7 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.HeaderParam;
 import javax.ws.rs.FormParam;
+import javax.ws.rs.core.Response.ResponseBuilder;
 import java.util.HashMap;
 import java.util.Map;
 import java.net.URI;
@@ -31,27 +32,32 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 /**
  * { @code curl -v http://localhost:8080/realms/MILE/auth-custom/device }.
  */
-public class DeviceProxyResource {
+public class PGSProxyResource {
 
-  private static final Logger LOG = Logger.getLogger(DeviceProxyResource.class);
+  private static final Logger LOG = Logger.getLogger(PGSProxyResource.class);
   @Context
   private UriInfo uriInfo;
   private static String mileRealm = "/realms/MILE";
   private static String authPath = "/protocol/openid-connect/auth";
   private static String authDevicePath = "/protocol/openid-connect/auth/device";
 
-  public DeviceProxyResource(KeycloakSession session) {
+  public PGSProxyResource(KeycloakSession session) {
   }
 
-  public static class AuthDeviceResponse {
-    public String redirectUri;
+  public static class AuthDeviceSuccessResponse {
+    public String pgsAuthResponse;
+  }
+
+  public static class AuthDeviceFailureResponse {
+    public String message;
+    public String keycloakStatusCode;
   }
 
   @POST
-  @Path("device")
+  @Path("pgs")
   @Produces(MediaType.APPLICATION_JSON)
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
-  public Response deviceFlowWithPGS(
+  public Response pgs(
       @Context UriInfo uriInfo,
       @HeaderParam("Origin") String requestOrigin,
       @FormParam("pgs_player_id") String pgsPlayerId,
@@ -94,28 +100,31 @@ public class DeviceProxyResource {
       try {
         HttpResponse<String> responseFromPGS = this.sendPGSLoginRequest(requestBodyParams);
         if (responseFromPGS != null) {
-          Response response = sendPGSLoginResponseOnSuccess(responseFromPGS, requestOrigin);
+          Response response = sendPGSLoginResponse(responseFromPGS, requestOrigin);
           if (response != null) {
-            // PGS succeeded
             return response;
           }
         }
       } catch (Exception e) {
         // PGS flow threw an exception. Continue with Device Flow.
-        LOG.warnf("Exception sending to PGS. Falling back on Device Flow: %s", e.getMessage());
+        LOG.warnf("Exception sending to PGS.", e.getMessage());
       }
     }
 
+    AuthDeviceFailureResponse resp = new AuthDeviceFailureResponse();
+    resp.message = "PGS login failed with unknown error code.";
+    ObjectMapper objectMapper = new ObjectMapper();
+    String json = "";
     try {
-      HttpResponse<String> deviceFlowResponse = sendDeviceFlowRequest(requestBodyParams);
-      return sendDeviceFlowResponse(deviceFlowResponse, requestOrigin);
+      json = objectMapper.writeValueAsString(resp);
     } catch (Exception e) {
-      LOG.errorf("Exception when initiating DeviceFlow: " + e.getMessage());
-      return Response.status(500)
-          .header("Access-Control-Allow-Origin", requestOrigin)
-          .entity("Failed device flow")
-          .build();
+      json = resp.message;
     }
+
+    return Response.status(Response.Status.OK)
+        .header("Access-Control-Allow-Origin", requestOrigin)
+        .entity(json)
+        .build();
   }
 
   private void addParamToMap(Map<String, String> requestBodyParams, String paramName, String paramValue) {
@@ -124,28 +133,33 @@ public class DeviceProxyResource {
     }
   }
 
-  private Response sendPGSLoginResponseOnSuccess(HttpResponse<String> response, String requestOrigin)
+  private Response sendPGSLoginResponse(HttpResponse<String> response, String requestOrigin)
       throws JsonProcessingException {
-    if (response.statusCode() != HttpStatus.SC_MOVED_TEMPORARILY) {
-      // Cannot proceed if PGS authenticator did not respond with success
-      LOG.infof("PGS response code is not 302 %s", response.statusCode());
-      return null;
-    }
     Optional<String> location = response.headers().firstValue("Location");
-    if (!location.isPresent() || location.get().isEmpty()) {
-      LOG.info("location not supplied");
-      return null;
+    ObjectMapper objectMapper = new ObjectMapper();
+    ResponseBuilder respBuilder = Response.status(200)
+        .header("Content-Type", "application/json")
+        .header("Access-Control-Allow-Origin", requestOrigin);
+    if (response.statusCode() != HttpStatus.SC_MOVED_TEMPORARILY
+        || !location.isPresent()) {
+      String message = "PGS authentication did not succeed.";
+      AuthDeviceFailureResponse resp = new AuthDeviceFailureResponse();
+      resp.message = message;
+      resp.keycloakStatusCode = Integer.toString(response.statusCode());
+      LOG.info(message);
+
+      String json = objectMapper.writeValueAsString(resp);
+      return respBuilder
+          .entity(json)
+          .build();
     }
 
     LOG.info("Returning 200, PGS succeeded");
-    AuthDeviceResponse resp = new AuthDeviceResponse();
-    resp.redirectUri = location.get();
-    ObjectMapper objectMapper = new ObjectMapper();
+    AuthDeviceSuccessResponse resp = new AuthDeviceSuccessResponse();
+    resp.pgsAuthResponse = location.get();
     String json = objectMapper.writeValueAsString(resp);
-    return Response.status(Response.Status.OK)
+    return respBuilder
         .entity(json)
-        .header("Content-Type", "application/json")
-        .header("Access-Control-Allow-Origin", requestOrigin)
         .build();
   }
 
@@ -164,34 +178,13 @@ public class DeviceProxyResource {
 
   private HttpResponse<String> sendPGSLoginRequest(Map<String, String> requestBodyParams)
       throws IOException, InterruptedException {
+
     String requestBody = buildRequestBody(requestBodyParams);
     String baseUri = uriInfo.getBaseUri().toString();
 
     String endpoint = baseUri + mileRealm + authPath;
 
     endpoint = appendQueryParameters(endpoint, requestBodyParams);
-    HttpClient httpClient = HttpClient.newHttpClient();
-
-    HttpRequest request = HttpRequest.newBuilder()
-        .uri(URI.create(endpoint))
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-        .build();
-
-    try {
-      HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-      return response;
-    } finally {
-      httpClient = null;
-    }
-  }
-
-  private HttpResponse<String> sendDeviceFlowRequest(Map<String, String> requestBodyParams)
-      throws IOException, InterruptedException {
-    String requestBody = buildRequestBody(requestBodyParams);
-    String baseUri = uriInfo.getBaseUri().toString();
-    String endpoint = baseUri + mileRealm + authDevicePath;
-
     HttpClient httpClient = HttpClient.newHttpClient();
 
     HttpRequest request = HttpRequest.newBuilder()
