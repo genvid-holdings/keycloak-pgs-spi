@@ -25,6 +25,7 @@ public class UserLink implements EventListenerProvider {
     private final KeycloakSession session;
 
     private static final Logger LOG = Logger.getLogger(UserLink.class);
+    private String playerDBName = "keycloak_pgs_players";
 
     public UserLink(KeycloakSession session) {
         this.session = session;
@@ -34,7 +35,6 @@ public class UserLink implements EventListenerProvider {
             client = builder.build();
             dynamoDB = new DynamoDB(client);
         }
-
     }
 
     @Override
@@ -68,7 +68,7 @@ public class UserLink implements EventListenerProvider {
     }
 
     private void linkPlayerToUser(String playerID, String userID) {
-        Table table = dynamoDB.getTable("kc_pgs_players");
+        Table table = dynamoDB.getTable(playerDBName);
         try {
             Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
             if (item == null) {
@@ -89,7 +89,7 @@ public class UserLink implements EventListenerProvider {
     }
 
     private void unlinkPlayerFromUser(String playerID) {
-        Table table = dynamoDB.getTable("kc_pgs_players");
+        Table table = dynamoDB.getTable(playerDBName);
         try {
             Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
             if (item == null) {

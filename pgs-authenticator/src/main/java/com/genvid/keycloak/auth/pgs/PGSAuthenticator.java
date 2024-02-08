@@ -12,7 +12,6 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
-import org.keycloak.sessions.AuthenticationSessionModel;
 
 import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
 import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
@@ -37,6 +36,7 @@ public class PGSAuthenticator implements Authenticator {
     private static AmazonDynamoDB client;
     private static DynamoDB dynamoDB;
     private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
+    private String playerDBName = "keycloak_pgs_players";
 
     // Static HTTP transport factory used by the API to communicate with the
     // Game Services API.
@@ -71,9 +71,6 @@ public class PGSAuthenticator implements Authenticator {
                 }
                 return;
             }
-
-            AuthenticationSessionModel authSession = context.getAuthenticationSession();
-            authSession.setClientNote("playerID", playerID);
 
             String clientSecret = System.getenv("PGS_CLIENT_SECRET");
 
@@ -135,7 +132,7 @@ public class PGSAuthenticator implements Authenticator {
     }
 
     private String getUserIdByPlayerID(String playerID) {
-        Table table = dynamoDB.getTable("kc_pgs_players");
+        Table table = dynamoDB.getTable(playerDBName);
 
         Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
         if (item == null) {
