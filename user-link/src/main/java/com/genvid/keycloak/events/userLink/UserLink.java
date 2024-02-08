@@ -7,6 +7,8 @@ import org.keycloak.events.EventListenerProvider;
 import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.UserSessionModel;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
 import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
@@ -37,20 +39,26 @@ public class UserLink implements EventListenerProvider {
 
     @Override
     public void onEvent(Event event) {
+        RealmModel realm = this.session.getContext().getRealm();
+        String sessionID = event.getSessionId();
+        UserSessionModel userSession = this.session.sessions().getUserSession(realm, sessionID);
+
         if (event.getType() == EventType.LOGIN) {
             String userID = event.getUserId();
             AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
             String playerID = authSession.getClientNote("playerID");
+
             if (playerID != null) {
                 LOG.info("Login: Player ID detected, linking player...");
                 linkPlayerToUser(playerID, userID);
+                userSession.setNote("playerID", playerID);
             }
             return;
         }
 
         if (event.getType() == EventType.LOGOUT) {
-            AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
-            String playerID = authSession.getClientNote("playerID");
+            String playerID = userSession.getNote("playerID");
+
             if (playerID != null) {
                 LOG.info("Logout: Player ID detected, unlinking player...");
                 unlinkPlayerFromUser(playerID);
