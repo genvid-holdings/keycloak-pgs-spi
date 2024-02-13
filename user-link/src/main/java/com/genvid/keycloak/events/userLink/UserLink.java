@@ -1,6 +1,8 @@
 
 package com.genvid.keycloak.events.userLink;
 
+import java.util.List;
+
 import org.jboss.logging.Logger;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
@@ -49,6 +51,7 @@ public class UserLink implements EventListenerProvider {
       String userID = event.getUserId();
       AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
       String playerID = authSession.getClientNote("playerID");
+      System.out.println("playerID " + playerID);
 
       if (playerID != null) {
         LOG.info("Login: Player ID detected, linking player...");
@@ -116,11 +119,31 @@ public class UserLink implements EventListenerProvider {
     DatastoreProvider p = ((DatastoreProvider) this.session.getProvider(DatastoreProvider.class));
     UserModel user = p.users().getUserById(realmID, userID);
     try {
-      user.setSingleAttribute("testattr", "bushra");
+      Object attr = getUserActionsAttribute(user);
+      if (attr != null) {
+        LOG.info("Attribute already exists. " + attr);
+        // TO-DO: Add pgsLinked property to existing object if doesn't exist
+        return;
+      } else {
+        List<String> pgsAction = List.of("{\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}}");
+        user.setAttribute("userActions", pgsAction);
+        LOG.info("Attribute added.");
+      }
     } catch (Exception e) {
       LOG.error("Attribute addition failed.");
       LOG.error(e.getMessage());
     }
+  }
+
+  private Object getUserActionsAttribute(UserModel user) {
+    Object attr = user.getFirstAttribute("userActions");
+    try {
+      LOG.info("Attribute value. " + attr);
+    } catch (Exception e) {
+      LOG.error("getUserActionsAttribute Failed.");
+      LOG.error(e.getMessage());
+    }
+    return attr;
   }
 
   @Override

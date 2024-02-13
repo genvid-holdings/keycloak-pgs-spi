@@ -72,7 +72,7 @@ public class PGSProxyResource {
       @FormParam("code_challenge") String codeChallenge,
       @FormParam("code_challenge_method") String codeChallengeMethod) {
 
-    LOG.info("Device flow SPI called");
+    LOG.info("PGS Auth SPI called");
     this.uriInfo = uriInfo;
 
     Map<String, String> requestBodyParams = new HashMap<>();
@@ -81,7 +81,7 @@ public class PGSProxyResource {
       addParamToMap(requestBodyParams, "pgs_player_id", pgsPlayerId);
       LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
     } else {
-      LOG.info("No player ID. Will fall back to Device Flow");
+      LOG.info("No player ID. Will fall back to keycloak regular flow");
     }
 
     addParamToMap(requestBodyParams, "client_id", clientId);
