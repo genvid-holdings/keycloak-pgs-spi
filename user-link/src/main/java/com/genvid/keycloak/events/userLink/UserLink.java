@@ -3,6 +3,7 @@ package com.genvid.keycloak.events.userLink;
 
 import java.util.List;
 
+import org.apache.commons.collections4.ListUtils;
 import org.jboss.logging.Logger;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
@@ -118,14 +119,23 @@ public class UserLink implements EventListenerProvider {
   private void addPgsLinkedUserAttribute(RealmModel realmID, String userID) {
     DatastoreProvider p = ((DatastoreProvider) this.session.getProvider(DatastoreProvider.class));
     UserModel user = p.users().getUserById(realmID, userID);
+    List<String> pgsAction = List.of("{\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}}");
+
     try {
-      Object attr = getUserActionsAttribute(user);
+      String attr = getUserActionsAttribute(user);
       if (attr != null) {
         LOG.info("Attribute already exists. " + attr);
-        // TO-DO: Add pgsLinked property to existing object if doesn't exist
-        return;
+        // Add pgsLinked property to existing object if doesn't exist
+        if (attr.indexOf("pgsLinked") != -1) {
+          LOG.info("pgsLinked property already exists in userActions attribute.");
+          return;
+        } else {
+          LOG.info("pgsLinked property missing.");
+          List<String> listAttr = List.of(attr.substring(1, attr.length() - 1));
+          List<String> newUserAction = ListUtils.union(listAttr, pgsAction);
+          user.setAttribute("userActions", newUserAction);
+        }
       } else {
-        List<String> pgsAction = List.of("{\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}}");
         user.setAttribute("userActions", pgsAction);
         LOG.info("Attribute added.");
       }
@@ -135,8 +145,8 @@ public class UserLink implements EventListenerProvider {
     }
   }
 
-  private Object getUserActionsAttribute(UserModel user) {
-    Object attr = user.getFirstAttribute("userActions");
+  private String getUserActionsAttribute(UserModel user) {
+    String attr = user.getFirstAttribute("userActions");
     try {
       LOG.info("Attribute value. " + attr);
     } catch (Exception e) {
