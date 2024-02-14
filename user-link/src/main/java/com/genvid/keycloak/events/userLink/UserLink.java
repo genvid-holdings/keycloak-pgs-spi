@@ -8,8 +8,8 @@ import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
-import org.keycloak.models.UserSessionModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.UserSessionModel;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.storage.DatastoreProvider;
 
@@ -28,6 +28,9 @@ public class UserLink implements EventListenerProvider {
 
   private static final Logger LOG = Logger.getLogger(UserLink.class);
   private String playerDBName = "keycloak_pgs_players";
+  private String playerIDField = "playerID";
+  private String gamePlayerIDField = "gamePlayerID";
+  private String userIDField = "userID";
 
   public UserLink(KeycloakSession session) {
     this.session = session;
@@ -43,40 +46,58 @@ public class UserLink implements EventListenerProvider {
   public void onEvent(Event event) {
     RealmModel realm = this.session.getContext().getRealm();
     String sessionID = event.getSessionId();
-    UserSessionModel userSession = this.session.sessions().getUserSession(realm, sessionID);
 
     if (event.getType() == EventType.LOGIN) {
-      String userID = event.getUserId();
-      AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
-      String playerID = authSession.getClientNote("playerID");
-      System.out.println("playerID " + playerID);
-
-      if (playerID != null) {
-        LOG.info("Login: Player ID detected, linking player...");
-        linkPlayerToUser(playerID, userID, realm);
-        userSession.setNote("playerID", playerID);
-      }
+      handleLoginEvent(event, realm, sessionID);
       return;
     }
 
     if (event.getType() == EventType.LOGOUT) {
-      String playerID = userSession.getNote("playerID");
-
-      if (playerID != null) {
-        LOG.info("Logout: Player ID detected, unlinking player...");
-        unlinkPlayerFromUser(playerID);
-      }
+      handleLogoutEvent(realm, sessionID);
       return;
+    }
+  }
+
+  private void handleLogoutEvent(RealmModel realm, String sessionID) {
+    if (sessionID == null) {
+      LOG.warn("sessionID is null inside LOGOUT event");
+      return;
+    }
+    UserSessionModel userSession = this.session.sessions().getUserSession(realm, sessionID);
+    String playerID = userSession.getNote(playerIDField);
+    System.out.println("onEvent EventType.LOGOUT");
+    if (playerID != null) {
+      LOG.info("Logout: Player ID detected, unlinking player...");
+      unlinkPlayerFromUser(playerID);
+    }
+  }
+
+  private void handleLoginEvent(Event event, RealmModel realm, String sessionID) {
+    String userID = event.getUserId();
+    AuthenticationSessionModel authSession = this.session.getContext().getAuthenticationSession();
+    String playerID = authSession.getClientNote(playerIDField);
+    if (playerID != null) {
+      LOG.info("Login: Player ID detected, linking player...");
+      linkPlayerToUser(playerID, userID, realm);
+      if (sessionID == null) {
+        LOG.warn("sessionID is null inside LOGIN event");
+        return;
+      }
+
+      UserSessionModel userSession = this.session.sessions().getUserSession(realm, sessionID);
+      userSession.setNote(playerIDField, playerID);
     }
   }
 
   private void linkPlayerToUser(String playerID, String userID, RealmModel realm) {
     Table table = dynamoDB.getTable(playerDBName);
     try {
-      Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
+      Item item = table.getItem(playerIDField, playerID, gamePlayerIDField, playerID);
       if (item == null) {
-        Item newItem = new Item().withPrimaryKey("playerID", playerID, "gamePlayerID", playerID)
-            .withString("userID", userID);
+        Item newItem = new Item().withPrimaryKey(
+            playerIDField, playerID,
+            gamePlayerIDField, playerID)
+            .withString(userIDField, userID);
 
         table.putItem(newItem);
 
@@ -95,13 +116,15 @@ public class UserLink implements EventListenerProvider {
   private void unlinkPlayerFromUser(String playerID) {
     Table table = dynamoDB.getTable(playerDBName);
     try {
-      Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
+      Item item = table.getItem(playerIDField, playerID, "gamePlayerID", playerID);
       if (item == null) {
         LOG.infof("PlayerID [%s] not linked, skipping...", playerID);
         return;
       }
 
-      DeleteItemSpec deleteItemSpec = new DeleteItemSpec().withPrimaryKey("playerID", playerID, "gamePlayerID",
+      DeleteItemSpec deleteItemSpec = new DeleteItemSpec().withPrimaryKey(
+          playerIDField, playerID,
+          gamePlayerIDField,
           playerID);
       table.deleteItem(deleteItemSpec);
 
@@ -116,18 +139,18 @@ public class UserLink implements EventListenerProvider {
   private void addPgsLinkedUserAttribute(RealmModel realmID, String userID) {
     DatastoreProvider p = ((DatastoreProvider) this.session.getProvider(DatastoreProvider.class));
     UserModel user = p.users().getUserById(realmID, userID);
-    String pgsLinkedProperty = "\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}";
+    String pgsLinkedProperty = "\"pgsLinked2\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}";
 
     try {
       String attr = getUserActionsAttribute(user);
       if (attr != null) {
         LOG.info("userActions attribute already exists. " + attr);
         // Add pgsLinked property to existing object if doesn't exist
-        if (attr.indexOf("pgsLinked") != -1) {
-          LOG.info("pgsLinked property already exists in userActions attribute.");
+        if (attr.indexOf("pgsLinked2") != -1) {
+          LOG.info("pgsLinked2 property already exists in userActions attribute.");
           return;
         } else {
-          LOG.info("pgsLinked property missing from userActions attribute.");
+          LOG.info("pgsLinked2 property missing from userActions attribute.");
           String existingAttr = attr.substring(1, attr.length() - 1);
           String newUserAction = "{" + pgsLinkedProperty + "," + existingAttr + "}";
           user.setSingleAttribute("userActions", newUserAction);
