@@ -145,37 +145,6 @@ public class UserLink implements EventListenerProvider {
       String actionsAttr = user.getFirstAttribute("userActions");
       if (actionsAttr != null) {
         LOG.infof("userActions attribute already exists. [%s]", actionsAttr);
-
-        if (actionsAttr.indexOf("pgsLinked") != -1) {
-          LOG.info("pgsLinked property already exists in userActions attribute.");
-          return;
-        } else {
-          LOG.info("pgsLinked property doesn't exist in userActions attribute.");
-          String existingActions = actionsAttr.substring(1, actionsAttr.length() - 1);
-          String pgsLinkedProperty = pgsAction.substring(1, pgsAction.length() - 1);
-          String newUserAction = "{" + pgsLinkedProperty + "," + existingActions + "}";
-          user.setSingleAttribute("userActions", newUserAction);
-          LOG.infof("Updated userActions: [%s]", newUserAction);
-        }
-      } else {
-        user.setSingleAttribute("userActions", pgsAction);
-        LOG.infof("Attribute added. pgsAction: [%s]", pgsAction);
-      }
-    } catch (Exception e) {
-      LOG.error("Attribute addition failed.");
-      LOG.error(e.getMessage());
-    }
-  }
-
-  private void removePgsLinkedUserAttribute(RealmModel realmID, String userID) {
-    DatastoreProvider p = ((DatastoreProvider) this.session.getProvider(DatastoreProvider.class));
-    UserModel user = p.users().getUserById(realmID, userID);
-    String pgsAction = "{\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}}";
-
-    try {
-      String actionsAttr = user.getFirstAttribute("userActions");
-      if (actionsAttr != null) {
-        LOG.infof("userActions attribute already exists. [%s]", actionsAttr);
         if (actionsAttr.indexOf("pgsLinked") != -1) {
           LOG.info("pgsLinked property already exists in userActions attribute.");
           return;
