@@ -139,43 +139,32 @@ public class UserLink implements EventListenerProvider {
   private void addPgsLinkedUserAttribute(RealmModel realmID, String userID) {
     DatastoreProvider p = ((DatastoreProvider) this.session.getProvider(DatastoreProvider.class));
     UserModel user = p.users().getUserById(realmID, userID);
-    String pgsLinkedProperty = "\"pgsLinked2\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}";
+    String pgsAction = "{\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}}";
 
     try {
-      String attr = getUserActionsAttribute(user);
-      if (attr != null) {
-        LOG.info("userActions attribute already exists. " + attr);
-        // Add pgsLinked property to existing object if doesn't exist
-        if (attr.indexOf("pgsLinked2") != -1) {
-          LOG.info("pgsLinked2 property already exists in userActions attribute.");
+      String actionsAttr = user.getFirstAttribute("userActions");
+      if (actionsAttr != null) {
+        LOG.infof("userActions attribute already exists. [%s]", actionsAttr);
+
+        if (actionsAttr.indexOf("pgsLinked") != -1) {
+          LOG.info("pgsLinked property already exists in userActions attribute.");
           return;
         } else {
-          LOG.info("pgsLinked2 property missing from userActions attribute.");
-          String existingAttr = attr.substring(1, attr.length() - 1);
-          String newUserAction = "{" + pgsLinkedProperty + "," + existingAttr + "}";
+          LOG.info("pgsLinked property doesn't exist in userActions attribute.");
+          String existingActions = actionsAttr.substring(1, actionsAttr.length() - 1);
+          String pgsLinkedProperty = pgsAction.substring(1, pgsAction.length() - 1);
+          String newUserAction = "{" + pgsLinkedProperty + "," + existingActions + "}";
           user.setSingleAttribute("userActions", newUserAction);
-          LOG.info("newUserAction: " + newUserAction);
+          LOG.infof("Updated userActions: [%s]", newUserAction);
         }
       } else {
-        String pgsAction = "{" + pgsLinkedProperty + "}";
         user.setSingleAttribute("userActions", pgsAction);
-        LOG.info("Attribute added. pgsAction: " + pgsAction);
+        LOG.infof("Attribute added. pgsAction: [%s]", pgsAction);
       }
     } catch (Exception e) {
       LOG.error("Attribute addition failed.");
       LOG.error(e.getMessage());
     }
-  }
-
-  private String getUserActionsAttribute(UserModel user) {
-    String attr = user.getFirstAttribute("userActions");
-    try {
-      LOG.info("Attribute value. " + attr);
-    } catch (Exception e) {
-      LOG.error("getUserActionsAttribute Failed.");
-      LOG.error(e.getMessage());
-    }
-    return attr;
   }
 
   @Override
