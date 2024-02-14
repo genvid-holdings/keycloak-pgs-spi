@@ -1,9 +1,6 @@
 
 package com.genvid.keycloak.events.userLink;
 
-import java.util.List;
-
-import org.apache.commons.collections4.ListUtils;
 import org.jboss.logging.Logger;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
@@ -56,8 +53,7 @@ public class UserLink implements EventListenerProvider {
 
       if (playerID != null) {
         LOG.info("Login: Player ID detected, linking player...");
-        linkPlayerToUser(playerID, userID);
-        addPgsLinkedUserAttribute(realm, userID);
+        linkPlayerToUser(playerID, userID, realm);
         userSession.setNote("playerID", playerID);
       }
       return;
@@ -74,7 +70,7 @@ public class UserLink implements EventListenerProvider {
     }
   }
 
-  private void linkPlayerToUser(String playerID, String userID) {
+  private void linkPlayerToUser(String playerID, String userID, RealmModel realm) {
     Table table = dynamoDB.getTable(playerDBName);
     try {
       Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
@@ -85,6 +81,7 @@ public class UserLink implements EventListenerProvider {
         table.putItem(newItem);
 
         LOG.infof("Successfully linked playerID [%s] to user [%s]", playerID, userID);
+        addPgsLinkedUserAttribute(realm, userID);
       } else {
         LOG.info("Player already linked, skipping.");
       }
@@ -119,25 +116,27 @@ public class UserLink implements EventListenerProvider {
   private void addPgsLinkedUserAttribute(RealmModel realmID, String userID) {
     DatastoreProvider p = ((DatastoreProvider) this.session.getProvider(DatastoreProvider.class));
     UserModel user = p.users().getUserById(realmID, userID);
-    List<String> pgsAction = List.of("{\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}}");
+    String pgsLinkedProperty = "\"pgsLinked\": {\"localizationKey\": \"teneriffe-pgs-linked-message\"}";
 
     try {
       String attr = getUserActionsAttribute(user);
       if (attr != null) {
-        LOG.info("Attribute already exists. " + attr);
+        LOG.info("userActions attribute already exists. " + attr);
         // Add pgsLinked property to existing object if doesn't exist
         if (attr.indexOf("pgsLinked") != -1) {
           LOG.info("pgsLinked property already exists in userActions attribute.");
           return;
         } else {
-          LOG.info("pgsLinked property missing.");
-          List<String> listAttr = List.of(attr.substring(1, attr.length() - 1));
-          List<String> newUserAction = ListUtils.union(listAttr, pgsAction);
-          user.setAttribute("userActions", newUserAction);
+          LOG.info("pgsLinked property missing from userActions attribute.");
+          String existingAttr = attr.substring(1, attr.length() - 1);
+          String newUserAction = "{" + pgsLinkedProperty + "," + existingAttr + "}";
+          user.setSingleAttribute("userActions", newUserAction);
+          LOG.info("newUserAction: " + newUserAction);
         }
       } else {
-        user.setAttribute("userActions", pgsAction);
-        LOG.info("Attribute added.");
+        String pgsAction = "{" + pgsLinkedProperty + "}";
+        user.setSingleAttribute("userActions", pgsAction);
+        LOG.info("Attribute added. pgsAction: " + pgsAction);
       }
     } catch (Exception e) {
       LOG.error("Attribute addition failed.");
