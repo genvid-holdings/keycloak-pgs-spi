@@ -18,11 +18,13 @@
     </repositories>
 
     <modules>
+        <module>playerid-saver</module>
+        <module>token-authenticator</module>
         <module>pgs-resource</module>
         <module>pgs-authenticator</module>
         <module>user-link</module>
-        <module>playerid-saver</module>
     </modules>
+    
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>

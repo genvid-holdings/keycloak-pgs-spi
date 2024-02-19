@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.keycloak.models.KeycloakSession;
+
 import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.core.Context;
@@ -60,6 +61,7 @@ public class PGSProxyResource {
   public Response pgs(
       @Context UriInfo uriInfo,
       @HeaderParam("Origin") String requestOrigin,
+      @FormParam("access_token") String accessToken,
       @FormParam("pgs_player_id") String pgsPlayerId,
       @FormParam("pgs_auth_code") String pgsAuthCode,
       @FormParam("client_id") String clientId,
@@ -84,6 +86,11 @@ public class PGSProxyResource {
       LOG.info("No player ID. Will fall back to keycloak regular flow");
     }
 
+    if (accessToken != null) {
+      LOG.info("Access Token supplied");
+
+    }
+
     addParamToMap(requestBodyParams, "client_id", clientId);
     addParamToMap(requestBodyParams, "pgs_auth_code", pgsAuthCode);
     addParamToMap(requestBodyParams, "code_challenge", codeChallenge);
@@ -95,7 +102,7 @@ public class PGSProxyResource {
     addParamToMap(requestBodyParams, "nonce", nonce);
     addParamToMap(requestBodyParams, "redirect_uri", redirectUri);
     addParamToMap(requestBodyParams, "fail_request_if_pgs_fails", "1");
-
+    addParamToMap(requestBodyParams, "access_token", accessToken);
     if (pgsPlayerId != null) {
       try {
         HttpResponse<String> responseFromPGS = this.sendPGSLoginRequest(requestBodyParams);
@@ -146,7 +153,7 @@ public class PGSProxyResource {
       AuthDeviceFailureResponse resp = new AuthDeviceFailureResponse();
       resp.message = message;
       resp.keycloakStatusCode = Integer.toString(response.statusCode());
-      LOG.info(message);
+      LOG.info(message + resp.keycloakStatusCode);
 
       String json = objectMapper.writeValueAsString(resp);
       return respBuilder
@@ -161,19 +168,6 @@ public class PGSProxyResource {
     return respBuilder
         .entity(json)
         .build();
-  }
-
-  private Response sendDeviceFlowResponse(HttpResponse<String> httpResponse, String requestOrigin)
-      throws JsonProcessingException {
-    int statusCode = httpResponse.statusCode();
-    String responseBody = httpResponse.body();
-    Response.ResponseBuilder responseBuilder = Response.status(statusCode);
-
-    if (responseBody != null) {
-      responseBuilder.entity(responseBody);
-    }
-    responseBuilder.header("Access-Control-Allow-Origin", requestOrigin);
-    return responseBuilder.build();
   }
 
   private HttpResponse<String> sendPGSLoginRequest(Map<String, String> requestBodyParams)
