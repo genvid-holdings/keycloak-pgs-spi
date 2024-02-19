@@ -60,7 +60,7 @@ public class TokenAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return new TokenAuthencator(session);
+        return new TokenAuthenticator(session);
     }
 
     @Override
