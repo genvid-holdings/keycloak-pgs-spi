@@ -20,9 +20,9 @@
     <modules>
         <module>playerid-saver</module>
         <module>token-authenticator</module>
-        <module>pgs-resource</module>
         <module>pgs-authenticator</module>
         <module>user-link</module>
+        <module>pgs-resource</module>
     </modules>
     
     <properties>
@@ -136,5 +136,31 @@
             <artifactId>slf4j-log4j12</artifactId>
             <version>2.0.5</version>
         </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>dynamodb</artifactId>
+            <version>2.23.7</version> 
+        </dependency>
+        <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>apache-client</artifactId>
+        <version>2.7.5</version>
+        </dependency>
+
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>auth</artifactId>
+            <version>2.23.7</version>
+        </dependency>        
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-log4j12</artifactId>
+            <version>2.0.5</version>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sso</artifactId>
+            <version>2.23.7</version>
+        </dependency>                                
     </dependencies>
 </project>

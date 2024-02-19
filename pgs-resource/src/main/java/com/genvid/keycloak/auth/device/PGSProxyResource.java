@@ -6,7 +6,18 @@ import org.jboss.logging.Logger;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+
+import org.keycloak.TokenVerifier;
+import org.keycloak.authentication.AuthenticationFlowContext;
+import org.keycloak.common.VerificationException;
+import org.keycloak.crypto.Algorithm;
+import org.keycloak.crypto.AsymmetricSignatureVerifierContext;
+import org.keycloak.crypto.KeyWrapper;
+import org.keycloak.crypto.ServerECDSASignatureVerifierContext;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.UserModel;
+import org.keycloak.representations.JsonWebToken;
 
 import javax.ws.rs.POST;
 import javax.ws.rs.Path;
@@ -38,9 +49,9 @@ public class PGSProxyResource {
   private static final Logger LOG = Logger.getLogger(PGSProxyResource.class);
   @Context
   private UriInfo uriInfo;
-  private static String mileRealm = "/realms/MILE";
+  private static String mile = "MILE";
+  private static String mileRealm = "/realms/" + mile;
   private static String authPath = "/protocol/openid-connect/auth";
-  private static String authDevicePath = "/protocol/openid-connect/auth/device";
 
   public PGSProxyResource(KeycloakSession session) {
   }
@@ -134,6 +145,40 @@ public class PGSProxyResource {
         .build();
   }
 
+  @POST
+  @Path("pgs-unlink")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  public Response pgsUnlink(
+      @Context UriInfo uriInfo,
+      @HeaderParam("Origin") String requestOrigin,
+      @FormParam("refresh_token") String refreshToken,
+      @FormParam("pgs_player_id") String pgsPlayerId,
+      @FormParam("user_id") String userId,
+      @FormParam("client_id") String clientId) {
+
+    LOG.info("PGS Auth SPI called");
+    this.uriInfo = uriInfo;
+
+    if (pgsPlayerId != null) {
+      LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
+    } else {
+      LOG.info("No player ID. Will fall back to keycloak regular flow");
+    }
+    ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
+    Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, refreshToken, userId);
+    if (success) {
+      LOG.info("!!!! success");
+    } else {
+      LOG.info("!!!! failed to verify token");
+    }
+
+    return Response.status(Response.Status.OK)
+        .header("Access-Control-Allow-Origin", requestOrigin)
+        .entity("")
+        .build();
+  }
+
   private void addParamToMap(Map<String, String> requestBodyParams, String paramName, String paramValue) {
     if (paramValue != null) {
       requestBodyParams.put(paramName, paramValue);
@@ -212,4 +257,5 @@ public class PGSProxyResource {
     }
     return sj.toString();
   }
+
 }
