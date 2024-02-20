@@ -64,11 +64,14 @@ public class UserLink implements EventListenerProvider {
       return;
     }
     UserSessionModel userSession = this.session.sessions().getUserSession(realm, sessionID);
-    String playerID = userSession.getNote(playerIDField);
-    System.out.println("onEvent EventType.LOGOUT");
-    if (playerID != null) {
-      LOG.info("Logout: Player ID detected, unlinking player...");
-      unlinkPlayerFromUser(playerID);
+    if (userSession != null) {
+      String playerID = userSession.getNote(playerIDField);
+      if (playerID != null) {
+        LOG.info("Logout: Player ID detected, unlinking player...");
+        unlinkPlayerFromUser(playerID);
+      }
+    } else {
+      LOG.warnf("Could not retrieve current userSession %", sessionID);
     }
   }
 
@@ -85,7 +88,11 @@ public class UserLink implements EventListenerProvider {
       }
 
       UserSessionModel userSession = this.session.sessions().getUserSession(realm, sessionID);
-      userSession.setNote(playerIDField, playerID);
+      if (userSession != null) {
+        userSession.setNote(playerIDField, playerID);
+      } else {
+        LOG.warnf("Could not retrieve current userSession %", sessionID);
+      }
     }
   }
 
