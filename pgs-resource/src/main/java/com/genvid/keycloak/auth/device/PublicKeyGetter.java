@@ -71,7 +71,7 @@ public class PublicKeyGetter {
     }
 
     private JSONWebKeySet getRealmKeys(String realm) {
-        String certUrl = baseUri + "/realms/" + realm + "/protocol/openid-connect/certs";
+        String certUrl = baseUri + "realms/" + realm + "/protocol/openid-connect/certs";
         try (CloseableHttpClient client = httpClient.get()) {
             return SimpleHttp.doGet(certUrl, client).asJson(JSONWebKeySet.class);
         } catch (IOException e) {
