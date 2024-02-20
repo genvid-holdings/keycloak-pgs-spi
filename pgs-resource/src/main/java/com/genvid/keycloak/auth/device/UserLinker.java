@@ -1,7 +1,6 @@
 package com.genvid.keycloak.auth.device;
 
 import org.jboss.logging.Logger;
-import org.keycloak.models.KeycloakSession;
 
 import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
 import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;

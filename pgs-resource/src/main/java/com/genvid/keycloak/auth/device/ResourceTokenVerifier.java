@@ -1,10 +1,8 @@
 package com.genvid.keycloak.auth.device;
 
 import org.keycloak.common.VerificationException;
-import org.keycloak.crypto.Algorithm;
 import org.keycloak.crypto.AsymmetricSignatureVerifierContext;
 import org.keycloak.crypto.KeyWrapper;
-import org.keycloak.crypto.ServerECDSASignatureVerifierContext;
 import org.keycloak.representations.JsonWebToken;
 import org.keycloak.TokenVerifier;
 
