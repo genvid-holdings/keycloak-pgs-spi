@@ -52,6 +52,7 @@ public class PGSProxyResource {
   private static String mile = "MILE";
   private static String mileRealm = "/realms/" + mile;
   private static String authPath = "/protocol/openid-connect/auth";
+  private UserLinker userLinker = new UserLinker();
 
   public PGSProxyResource(KeycloakSession session) {
   }
@@ -157,7 +158,7 @@ public class PGSProxyResource {
       @FormParam("user_id") String userId,
       @FormParam("client_id") String clientId) {
 
-    LOG.info("PGS Auth SPI called");
+    LOG.info("pgs-unlink called");
     this.uriInfo = uriInfo;
 
     if (pgsPlayerId != null) {
@@ -167,13 +168,16 @@ public class PGSProxyResource {
     }
     ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
     Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, refreshToken, userId);
-    if (success) {
-      LOG.info("!!!! success");
-    } else {
-      LOG.info("!!!! failed to verify token");
+    if (!success) {
+      return Response.status(Response.Status.FORBIDDEN)
+          .header("Access-Control-Allow-Origin", requestOrigin)
+          .entity("token not valid for the user " + userId)
+          .build();
     }
-
-    return Response.status(Response.Status.OK)
+    boolean unlinkSuccess = userLinker.unlinkPlayerFromUser(pgsPlayerId, userId);
+    System.out.println("status of unlink" + unlinkSuccess);
+    Response.Status status = unlinkSuccess ? Response.Status.OK : Response.Status.BAD_REQUEST;
+    return Response.status(status)
         .header("Access-Control-Allow-Origin", requestOrigin)
         .entity("")
         .build();
