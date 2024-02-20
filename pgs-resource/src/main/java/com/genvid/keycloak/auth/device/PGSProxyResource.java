@@ -30,6 +30,8 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.HeaderParam;
 import javax.ws.rs.FormParam;
 import javax.ws.rs.core.Response.ResponseBuilder;
+import javax.ws.rs.core.Response.Status;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.net.URI;
@@ -52,6 +54,7 @@ public class PGSProxyResource {
   private static String mile = "MILE";
   private static String mileRealm = "/realms/" + mile;
   private static String authPath = "/protocol/openid-connect/auth";
+  private static String logoutPath = "/protocol/openid-connect/logout";
   private UserLinker userLinker = new UserLinker();
 
   public PGSProxyResource(KeycloakSession session) {
@@ -117,7 +120,7 @@ public class PGSProxyResource {
     addParamToMap(requestBodyParams, "access_token", accessToken);
     if (pgsPlayerId != null) {
       try {
-        HttpResponse<String> responseFromPGS = this.sendPGSLoginRequest(requestBodyParams);
+        HttpResponse<String> responseFromPGS = this.sendRequestToKeycloak(authPath, requestBodyParams);
         if (responseFromPGS != null) {
           Response response = sendPGSLoginResponse(responseFromPGS, requestOrigin);
           if (response != null) {
@@ -147,13 +150,14 @@ public class PGSProxyResource {
   }
 
   @POST
-  @Path("pgs-unlink")
+  @Path("logout")
   @Produces(MediaType.APPLICATION_JSON)
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   public Response pgsUnlink(
       @Context UriInfo uriInfo,
       @HeaderParam("Origin") String requestOrigin,
       @FormParam("refresh_token") String refreshToken,
+      @FormParam("access_token") String accessToken,
       @FormParam("pgs_player_id") String pgsPlayerId,
       @FormParam("user_id") String userId,
       @FormParam("client_id") String clientId) {
@@ -166,21 +170,46 @@ public class PGSProxyResource {
     } else {
       LOG.info("No player ID. Will fall back to keycloak regular flow");
     }
-    ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
-    Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, refreshToken, userId);
-    if (!success) {
-      return Response.status(Response.Status.FORBIDDEN)
+
+    System.out.println("access_token " + accessToken);
+    try {
+      ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
+      Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, accessToken, userId);
+      if (!success) {
+        return Response.status(Response.Status.FORBIDDEN)
+            .header("Access-Control-Allow-Origin", requestOrigin)
+            .entity("Token not valid for the user " + userId)
+            .build();
+      }
+      boolean unlinkSuccess = userLinker.unlinkPlayerFromUser(pgsPlayerId, userId);
+      System.out.println("status of unlink" + unlinkSuccess);
+
+      Map<String, String> requestBodyParams = new HashMap<>();
+
+      addParamToMap(requestBodyParams, "client_id", clientId);
+      addParamToMap(requestBodyParams, "refresh_token", refreshToken);
+      HttpResponse<String> response = sendRequestToKeycloak(logoutPath, requestBodyParams);
+      String description = "Unlink and Logout successful";
+      if (!unlinkSuccess) {
+        description = "Failure to unlink; ";
+      }
+      Response.Status status = unlinkSuccess ? Response.Status.OK : Response.Status.BAD_REQUEST;
+      if (response.statusCode() != HttpStatus.SC_OK) {
+        status = Response.Status.BAD_REQUEST;
+        description += "Failure to logout";
+      }
+
+      return Response.status(status)
           .header("Access-Control-Allow-Origin", requestOrigin)
-          .entity("token not valid for the user " + userId)
+          .entity(description)
+          .build();
+    } catch (Exception e) {
+      LOG.error(e.getMessage());
+      return Response.status(Status.BAD_GATEWAY)
+          .header("Access-Control-Allow-Origin", requestOrigin)
+          .entity("Exception during logout execution. " + e.getMessage())
           .build();
     }
-    boolean unlinkSuccess = userLinker.unlinkPlayerFromUser(pgsPlayerId, userId);
-    System.out.println("status of unlink" + unlinkSuccess);
-    Response.Status status = unlinkSuccess ? Response.Status.OK : Response.Status.BAD_REQUEST;
-    return Response.status(status)
-        .header("Access-Control-Allow-Origin", requestOrigin)
-        .entity("")
-        .build();
   }
 
   private void addParamToMap(Map<String, String> requestBodyParams, String paramName, String paramValue) {
@@ -219,13 +248,13 @@ public class PGSProxyResource {
         .build();
   }
 
-  private HttpResponse<String> sendPGSLoginRequest(Map<String, String> requestBodyParams)
+  private HttpResponse<String> sendRequestToKeycloak(String shortEndpoint, Map<String, String> requestBodyParams)
       throws IOException, InterruptedException {
 
     String requestBody = buildRequestBody(requestBodyParams);
     String baseUri = uriInfo.getBaseUri().toString();
 
-    String endpoint = baseUri + mileRealm + authPath;
+    String endpoint = baseUri + mileRealm + shortEndpoint;
 
     endpoint = appendQueryParameters(endpoint, requestBodyParams);
     HttpClient httpClient = HttpClient.newHttpClient();
