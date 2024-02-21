@@ -20,6 +20,8 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.HeaderParam;
 import javax.ws.rs.FormParam;
 import javax.ws.rs.core.Response.ResponseBuilder;
+import javax.ws.rs.core.Response.Status;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.net.URI;
@@ -143,33 +145,52 @@ public class PGSProxyResource {
   public Response pgsUnlink(
       @Context UriInfo uriInfo,
       @HeaderParam("Origin") String requestOrigin,
-      @FormParam("refresh_token") String refreshToken,
+      @FormParam("access_token") String accessToken,
       @FormParam("pgs_player_id") String pgsPlayerId,
       @FormParam("user_id") String userId,
       @FormParam("client_id") String clientId) {
 
     LOG.info("pgs-unlink called");
     this.uriInfo = uriInfo;
+    String errorDescription = "";
+    Response.Status status = Status.OK;
 
-    if (pgsPlayerId != null) {
-      LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
-    } else {
-      LOG.info("No player ID. Will fall back to keycloak regular flow");
+    try {
+      if (pgsPlayerId != null && userId != null) {
+        LOG.infof("PlayerID and UserID supplied,  %s", pgsPlayerId, userId);
+
+        ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
+        Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, accessToken, userId);
+        if (!success) {
+          errorDescription = "Request authentication failure.; ";
+          status = Response.Status.FORBIDDEN;
+        } else {
+          boolean unlinkSuccess = userLinker.unlinkPlayerFromUser(pgsPlayerId, userId);
+          if (!unlinkSuccess) {
+            errorDescription += "DynamoDB operation failure";
+          }
+        }
+      } else {
+        if (userId == null) {
+          errorDescription += "Missing user_id";
+        } else {
+          errorDescription += "Missing pgs_player_id";
+        }
+        status = Status.BAD_REQUEST;
+      }
+      if (errorDescription != "") {
+        LOG.warnf("Failed to unlink user %s from playerID %s. Reason: %d", userId, pgsPlayerId, errorDescription);
+      } else {
+        LOG.infof("Successfully unkined playerID %s. %s.", userId, pgsPlayerId);
+      }
+    } catch (Exception e) {
+      errorDescription += e.getMessage();
+      LOG.errorf("Failed to unlink user %s from playerID %s. %s. Reason: ", userId, pgsPlayerId, errorDescription);
+      status = Status.BAD_GATEWAY;
     }
-    ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
-    Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, refreshToken, userId);
-    if (!success) {
-      return Response.status(Response.Status.FORBIDDEN)
-          .header("Access-Control-Allow-Origin", requestOrigin)
-          .entity("token not valid for the user " + userId)
-          .build();
-    }
-    boolean unlinkSuccess = userLinker.unlinkPlayerFromUser(pgsPlayerId, userId);
-    System.out.println("status of unlink" + unlinkSuccess);
-    Response.Status status = unlinkSuccess ? Response.Status.OK : Response.Status.BAD_REQUEST;
     return Response.status(status)
         .header("Access-Control-Allow-Origin", requestOrigin)
-        .entity("")
+        .entity(errorDescription)
         .build();
   }
 
