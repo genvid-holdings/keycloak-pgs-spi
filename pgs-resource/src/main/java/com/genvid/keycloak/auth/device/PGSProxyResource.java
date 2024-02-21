@@ -153,7 +153,7 @@ public class PGSProxyResource {
     LOG.info("pgs-unlink called");
     this.uriInfo = uriInfo;
     String errorDescription = "";
-    Response.Status status = Status.OK;
+    Response.Status status = Status.NO_CONTENT;
 
     try {
       if (pgsPlayerId != null && userId != null) {
