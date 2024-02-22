@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.genvid.keycloak</groupId>
     <artifactId>pgs-spis</artifactId>
-    <version>0.2.15</version>
+    <version>0.2.16</version>
     <name>PGS SPIs</name>
     <packaging>pom</packaging>
     <repositories>
