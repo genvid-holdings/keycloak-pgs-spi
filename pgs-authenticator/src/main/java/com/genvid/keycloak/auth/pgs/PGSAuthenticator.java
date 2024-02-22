@@ -1,6 +1,8 @@
 package com.genvid.keycloak.auth.pgs;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.ws.rs.core.MultivaluedMap;
 
@@ -8,6 +10,7 @@ import org.jboss.logging.Logger;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
+import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
@@ -37,6 +40,12 @@ public class PGSAuthenticator implements Authenticator {
   private static DynamoDB dynamoDB;
   private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
   private String playerDBName = "keycloak_pgs_players";
+  Map<String, String> envVarPrefixMap = new HashMap<String, String>() {
+    {
+      put("demoapp-public", "TNR");
+      put("murkwood-public", "SHA");
+    }
+  };
 
   // Static HTTP transport factory used by the API to communicate with the
   // Game Services API.
@@ -76,7 +85,7 @@ public class PGSAuthenticator implements Authenticator {
         // Check authentication Code
         Player player = new Player();
         player.setPlayerId(playerID);
-        Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player);
+        Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
         if (authError.isPresent()) {
           LOG.error("PGS Login not successful");
           context.attempted();
@@ -171,23 +180,31 @@ public class PGSAuthenticator implements Authenticator {
    *                 associated with.
    * @return the AuthenticationFlowError indicating the outcome of the exchange.
    */
-  private Optional<AuthenticationFlowError> exchangeAuthCode(String authCode, Player player) {
+  private Optional<AuthenticationFlowError> exchangeAuthCode(String authCode, Player player,
+      AuthenticationFlowContext context) {
     try {
+      KeycloakSession session = context.getSession();
+      ClientModel client = session.getContext().getClient();
+      String kcClientPrefix = envVarPrefixMap.get(client.getClientId());
 
-      String clientSecret = System.getenv("PGS_GOOGLE_SECRET_TNR");
-      String clientID = System.getenv("PGS_GOOGLE_CLIENTID_TNR");
-      String applicationId = System.getenv("PGS_GOOGLE_APPLICATIONID_TNR");
+      String clientSecretEnvVarName = "PGS_GOOGLE_SECRET_" + kcClientPrefix;
+      String clientIDEnvVarName = "PGS_GOOGLE_CLIENTID_" + kcClientPrefix;
+      String applicationIdEnvVarName = "PGS_GOOGLE_APPLICATIONID_" + kcClientPrefix;
+
+      String clientSecret = System.getenv(clientSecretEnvVarName);
+      String clientID = System.getenv(clientIDEnvVarName);
+      String applicationId = System.getenv(applicationIdEnvVarName);
       // If the envs var aren't set, we can't access any APIs, so return
       // an error.
       if (clientSecret == null || clientID == null || applicationId == null) {
         if (clientSecret == null) {
-          LOG.error("PGS Google client env var not set properly");
+          LOG.error(clientSecretEnvVarName + " env var is not set properly");
         }
         if (clientID == null) {
-          LOG.error("PGS Google clientID env var not set properly");
+          LOG.error(clientIDEnvVarName + " env var is not set properly");
         }
         if (applicationId == null) {
-          LOG.error("PGS Google applicationId env var not set properly");
+          LOG.error(applicationIdEnvVarName + " env var is not set properly");
         }
         return Optional.of(AuthenticationFlowError.CREDENTIAL_SETUP_REQUIRED);
       }
