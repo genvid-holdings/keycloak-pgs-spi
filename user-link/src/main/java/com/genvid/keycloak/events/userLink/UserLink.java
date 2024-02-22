@@ -100,7 +100,7 @@ public class UserLink implements EventListenerProvider {
     Table table = dynamoDB.getTable(playerDBName);
     try {
       Item item = table.getItem(playerIDField, playerID, gamePlayerIDField, playerID);
-      if (item == null) {
+      if (item == null || !item.getString(userIDField).equals(userID)) {
         Item newItem = new Item().withPrimaryKey(
             playerIDField, playerID,
             gamePlayerIDField, playerID)
