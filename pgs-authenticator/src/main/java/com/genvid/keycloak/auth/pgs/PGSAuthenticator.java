@@ -20,6 +20,7 @@ import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
 import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
 import com.amazonaws.services.dynamodbv2.document.DynamoDB;
 import com.amazonaws.services.dynamodbv2.document.Table;
+import com.amazonaws.services.dynamodbv2.model.AmazonDynamoDBException;
 import com.amazonaws.services.dynamodbv2.document.Item;
 
 import com.google.api.client.auth.oauth2.BearerToken;
@@ -36,6 +37,7 @@ import com.google.common.base.Optional;
 import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
+
   private static AmazonDynamoDB client;
   private static DynamoDB dynamoDB;
   private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
@@ -64,20 +66,19 @@ public class PGSAuthenticator implements Authenticator {
 
   @Override
   public void authenticate(AuthenticationFlowContext context) {
-
     LOG.info("authenticator PGS called");
     MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
     String playerID = queryParams.getFirst("pgs_player_id");
     String authcode = queryParams.getFirst("pgs_auth_code");
+    String trySilent = queryParams.getFirst("try_silent_auth");
     LOG.infof("playerID [%s], authcode [%s]", playerID, authcode);
-    boolean reportFailureOnAuthenticationFailure = queryParams.getFirst("fail_request_if_pgs_fails") != null;
     try {
+      if (trySilent == null) {
+        context.attempted();
+        return;
+      }
       if (playerID == null || playerID == "") {
-        if (reportFailureOnAuthenticationFailure) {
-          context.failure(AuthenticationFlowError.UNKNOWN_USER);
-        } else {
-          context.attempted();
-        }
+        context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
 
@@ -102,40 +103,29 @@ public class PGSAuthenticator implements Authenticator {
       String userId = this.getUserIdByPlayerID(playerID);
       if (userId == "") {
         LOG.infof("PlayerID is not linked %s", playerID);
-        if (reportFailureOnAuthenticationFailure) {
-          context.failure(AuthenticationFlowError.UNKNOWN_USER);
-        } else {
-          context.attempted();
-        }
+        context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
-
       }
 
       DatastoreProvider p = ((DatastoreProvider) session.getProvider(DatastoreProvider.class));
       UserModel existingUser = p.users().getUserById(realm, userId);
       if (existingUser == null) {
         LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
-        if (reportFailureOnAuthenticationFailure) {
-          context.failure(AuthenticationFlowError.UNKNOWN_USER);
-        } else {
-          context.attempted();
-        }
+        context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
       context.setUser(existingUser);
       LOG.infof("Successful login with PGS userID [%s], PlayerID [%s] ", userId, playerID);
       context.success();
+      return;
+    } catch (AmazonDynamoDBException amazonException) {
+      LOG.errorf("Issue with DynamoDB during PGS authentication", amazonException.getMessage());
     } catch (Exception e) {
       LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
       e.printStackTrace();
-      if (reportFailureOnAuthenticationFailure) {
-        context.failure(AuthenticationFlowError.UNKNOWN_USER);
-      } else {
-        context.attempted();
-      }
       return;
     }
-
+    context.failure(AuthenticationFlowError.UNKNOWN_USER);
   }
 
   private String getUserIdByPlayerID(String playerID) {

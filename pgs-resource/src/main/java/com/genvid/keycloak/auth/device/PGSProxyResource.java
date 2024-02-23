@@ -78,7 +78,7 @@ public class PGSProxyResource {
       @FormParam("code_challenge") String codeChallenge,
       @FormParam("code_challenge_method") String codeChallengeMethod) {
 
-    LOG.info("PGS Auth SPI called");
+    LOG.info("/pgs is called");
     this.uriInfo = uriInfo;
 
     Map<String, String> requestBodyParams = new HashMap<>();
@@ -87,12 +87,14 @@ public class PGSProxyResource {
       addParamToMap(requestBodyParams, "pgs_player_id", pgsPlayerId);
       LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
     } else {
-      LOG.info("No player ID. Will fall back to keycloak regular flow");
+      return Response.status(Status.BAD_REQUEST)
+          .header("Access-Control-Allow-Origin", requestOrigin)
+          .entity("Missing PlayerID parameter")
+          .build();
     }
 
     if (accessToken != null) {
       LOG.info("Access Token supplied");
-
     }
 
     addParamToMap(requestBodyParams, "client_id", clientId);
@@ -106,20 +108,19 @@ public class PGSProxyResource {
     addParamToMap(requestBodyParams, "nonce", nonce);
     addParamToMap(requestBodyParams, "redirect_uri", redirectUri);
     addParamToMap(requestBodyParams, "fail_request_if_pgs_fails", "1");
+    addParamToMap(requestBodyParams, "try_silent_auth", "true");
     addParamToMap(requestBodyParams, "access_token", accessToken);
-    if (pgsPlayerId != null) {
-      try {
-        HttpResponse<String> responseFromPGS = this.sendPGSLoginRequest(requestBodyParams);
-        if (responseFromPGS != null) {
-          Response response = sendPGSLoginResponse(responseFromPGS, requestOrigin);
-          if (response != null) {
-            return response;
-          }
+    try {
+      HttpResponse<String> responseFromPGS = this.sendPGSLoginRequest(requestBodyParams);
+      if (responseFromPGS != null) {
+        Response response = sendPGSLoginResponse(responseFromPGS, requestOrigin);
+        if (response != null) {
+          return response;
         }
-      } catch (Exception e) {
-        // PGS flow threw an exception. Continue with Device Flow.
-        LOG.warnf("Exception sending to PGS.", e.getMessage());
       }
+    } catch (Exception e) {
+      // PGS flow threw an exception. Continue with Device Flow.
+      LOG.warnf("Exception sending to PGS.", e.getMessage());
     }
 
     AuthDeviceFailureResponse resp = new AuthDeviceFailureResponse();

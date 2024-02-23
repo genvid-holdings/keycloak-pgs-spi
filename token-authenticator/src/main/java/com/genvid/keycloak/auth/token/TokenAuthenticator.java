@@ -38,16 +38,23 @@ public class TokenAuthenticator implements Authenticator {
         LOG.info("authenticator TokenAuthencator called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String accessToken = queryParams.getFirst("access_token");
-
         if (accessToken != null) {
+            System.out.println("accessTokenSupplied");
+
             UserModel user = authenticateWithAccessToken(context, accessToken);
             if (user != null) {
                 context.setUser(user);
+                System.out.println("Token authentication succeeded");
+                System.out.println("UserID: " + user.getEmail());
+
                 context.success();
             } else {
+                System.out.println("Token authentication failed");
                 context.failure(AuthenticationFlowError.INVALID_CREDENTIALS);
             }
             return;
+        } else {
+            System.out.println("accessToken not supplied");
         }
 
         context.attempted();
@@ -87,7 +94,10 @@ public class TokenAuthenticator implements Authenticator {
         RealmModel realm = context.getRealm();
 
         JsonWebToken parsedToken = verifyToken(realm.getName(), tokenString, JsonWebToken.class);
+
         if (parsedToken != null) {
+            System.out.println("Token parsed. UserId: ");
+
             return parsedToken.getSubject();
         }
         return null;
