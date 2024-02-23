@@ -87,12 +87,14 @@ public class PGSProxyResource {
       addParamToMap(requestBodyParams, "pgs_player_id", pgsPlayerId);
       LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
     } else {
-      LOG.info("No player ID. Will fall back to keycloak regular flow");
+      return Response.status(Status.BAD_REQUEST)
+          .header("Access-Control-Allow-Origin", requestOrigin)
+          .entity("Missing PlayerID parameter")
+          .build();
     }
 
     if (accessToken != null) {
       LOG.info("Access Token supplied");
-
     }
 
     addParamToMap(requestBodyParams, "client_id", clientId);
