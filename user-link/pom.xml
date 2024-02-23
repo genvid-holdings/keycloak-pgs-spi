@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
     <artifactId>user-link</artifactId>
-    <version>0.2.17</version>
+    <version>0.2.18</version>
     <name>PGSUserLink</name>
     <description>Link a PGS playerID to a keycloak user</description>
     <url>https://bitbucket.org/genvidtech/keycloak-pgs-spi/src/main/user-link</url>
@@ -14,7 +14,7 @@
    <parent>
         <groupId>com.genvid.keycloak</groupId>
         <artifactId>pgs-spis</artifactId>
-        <version>0.2.17</version>
+        <version>0.2.18</version>
     </parent>
 
     <repositories>
