@@ -3,6 +3,9 @@ package com.genvid.keycloak.auth.pgs;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.ws.rs.core.MultivaluedMap;
 
@@ -85,42 +88,78 @@ public class PGSAuthenticator implements Authenticator {
       // Check authentication Code
       Player player = new Player();
       player.setPlayerId(playerID);
-      Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
-      if (authError.isPresent()) {
-        LOG.error("PGS Login not successful");
+      AtomicReference<Optional<AuthenticationFlowError>> authErrorWrapper = new AtomicReference<>();
+
+      Runnable exchangeOperation = () -> {
+        authErrorWrapper.set(exchangeAuthCode(authcode, player, context));
+      };
+
+      logOperationWithDuration(exchangeOperation, "exchangeAuthCode");
+      if (authErrorWrapper.get().isPresent()) {
+        LOG.error("Code exchange did not succeed. Aborting PGS login.");
         context.attempted();
         return;
       }
-
       KeycloakSession session = context.getSession();
 
       RealmModel realm = context.getRealm();
-      String userId = this.getUserIdByPlayerID(playerID);
-      if (userId == "") {
+      AtomicReference<String> userIdWrapper = new AtomicReference<>();
+
+      Runnable getUserOperation = () -> {
+        try {
+          userIdWrapper.set(this.getUserIdByPlayerID(playerID));
+        } catch (AmazonDynamoDBException amazonException) {
+          LOG.errorf("Issue with DynamoDB during PGS authentication. %s", amazonException.getMessage());
+        }
+      };
+      logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
+
+      String userId = userIdWrapper.get();
+      if (userId == null || userId == "") {
         LOG.infof("PlayerID is not linked %s", playerID);
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
 
       DatastoreProvider p = ((DatastoreProvider) session.getProvider(DatastoreProvider.class));
-      UserModel existingUser = p.users().getUserById(realm, userId);
+      AtomicReference<UserModel> existingUserWrapper = new AtomicReference<>();
+
+      Runnable getUserbyIdOperation = () -> {
+        try {
+          existingUserWrapper.set(p.users().getUserById(realm, userId));
+        } catch (Exception e) {
+          LOG.errorf("Exception while getting a user from keycloak %s", e.getMessage());
+          context.failure(AuthenticationFlowError.UNKNOWN_USER);
+        }
+      };
+      logOperationWithDuration(getUserbyIdOperation, "getUserbyIdFromKeycloak");
+      UserModel existingUser = existingUserWrapper.get();
       if (existingUser == null) {
         LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
+
       context.setUser(existingUser);
       LOG.infof("Successful login with PGS userID [%s], PlayerID [%s] ", userId, playerID);
       context.success();
       return;
-    } catch (AmazonDynamoDBException amazonException) {
-      LOG.errorf("Issue with DynamoDB during PGS authentication", amazonException.getMessage());
     } catch (Exception e) {
       LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
       e.printStackTrace();
       return;
     }
-    context.failure(AuthenticationFlowError.UNKNOWN_USER);
+  }
+
+  public static void logOperationWithDuration(Runnable operation, String operationName) {
+    Instant start = Instant.now();
+
+    operation.run();
+
+    Instant end = Instant.now();
+    Duration duration = Duration.between(start, end);
+
+    LOG.infof("Operation '%s' took %d milliseconds", operationName, duration.toMillis());
   }
 
   private String getUserIdByPlayerID(String playerID) {
