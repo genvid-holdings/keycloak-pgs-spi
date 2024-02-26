@@ -46,7 +46,6 @@ public class UserLink implements EventListenerProvider {
   public void onEvent(Event event) {
     RealmModel realm = this.session.getContext().getRealm();
     String sessionID = event.getSessionId();
-    LOG.infof("Event handler is invoked: %s", event.getType());
     if (event.getType() == EventType.LOGIN) {
       handleLoginEvent(event, realm, sessionID);
       return;
