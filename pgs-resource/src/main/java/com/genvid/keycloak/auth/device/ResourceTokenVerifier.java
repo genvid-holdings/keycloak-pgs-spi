@@ -16,8 +16,6 @@ public class ResourceTokenVerifier {
   public boolean inspectAccessTokenAndCheckUser(String mile, String tokenString, String userId) {
     JsonWebToken parsedToken = verifyToken(mile, tokenString, userId);
     if (parsedToken != null) {
-      System.out.println("userid from token " + parsedToken.getSubject());
-      System.out.println("userid from request" + userId);
       return parsedToken.getSubject().equals(userId);
     }
     return false;
@@ -29,10 +27,8 @@ public class ResourceTokenVerifier {
       String kid = verifier.getHeader().getKeyId();
       String algorithm = verifier.getHeader().getAlgorithm().name();
       KeyWrapper key = publicKeyGetter.getRealmPublicKey(realm, algorithm, kid);
-      System.out.println("Found key " + key);
       AsymmetricSignatureVerifierContext verifierContext = new AsymmetricSignatureVerifierContext(key);
       JsonWebToken parsedToken = verifier.verifierContext(verifierContext).verify().getToken();
-      System.out.println("verify returned ");
       return parsedToken;
     } catch (VerificationException e) {
       throw new RuntimeException("Failed to decode token", e);
