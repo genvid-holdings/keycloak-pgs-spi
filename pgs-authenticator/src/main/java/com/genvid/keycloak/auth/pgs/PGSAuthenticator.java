@@ -82,19 +82,14 @@ public class PGSAuthenticator implements Authenticator {
         return;
       }
 
-      if (authcode != null) {
-        // Check authentication Code
-        Player player = new Player();
-        player.setPlayerId(playerID);
-        Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
-        if (authError.isPresent()) {
-          LOG.error("PGS Login not successful");
-          context.attempted();
-          return;
-        }
-      } else if (authcode == null) {
-        // TODO disallow bypass on prod
-        LOG.info("authcode is empty");
+      // Check authentication Code
+      Player player = new Player();
+      player.setPlayerId(playerID);
+      Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
+      if (authError.isPresent()) {
+        LOG.error("PGS Login not successful");
+        context.attempted();
+        return;
       }
 
       KeycloakSession session = context.getSession();
@@ -175,7 +170,22 @@ public class PGSAuthenticator implements Authenticator {
     try {
       KeycloakSession session = context.getSession();
       ClientModel client = session.getContext().getClient();
-      String kcClientPrefix = envVarPrefixMap.get(client.getClientId());
+      String clientIDKeycloak = client.getClientId();
+
+      if (authCode == null) {
+        // Allow bypass for demoapp-public. Disallow for prod clients
+        if (clientIDKeycloak.contains("demoapp-public")) {
+          return Optional.absent();
+        } else {
+          return Optional.of(AuthenticationFlowError.INVALID_CREDENTIALS);
+        }
+      }
+
+      if (envVarPrefixMap.get(clientIDKeycloak) == null) {
+        LOG.errorf("ClientID %s is not part of map of supported clients", clientIDKeycloak);
+        return Optional.of(AuthenticationFlowError.CREDENTIAL_SETUP_REQUIRED);
+      }
+      String kcClientPrefix = envVarPrefixMap.get(clientIDKeycloak);
 
       String clientSecretEnvVarName = "PGS_GOOGLE_SECRET_" + kcClientPrefix;
       String clientIDEnvVarName = "PGS_GOOGLE_CLIENTID_" + kcClientPrefix;
@@ -209,7 +219,6 @@ public class PGSAuthenticator implements Authenticator {
           "")
           .execute();
 
-      LOG.info("Exchanging authCode: " + authCode + " for token");
       Credential credential = new Credential.Builder(BearerToken.authorizationHeaderAccessMethod())
           .setJsonFactory(com.google.api.client.json.gson.GsonFactory.getDefaultInstance())
           .setTransport(httpTransport)
