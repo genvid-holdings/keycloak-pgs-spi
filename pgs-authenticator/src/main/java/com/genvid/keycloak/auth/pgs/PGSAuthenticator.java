@@ -173,12 +173,8 @@ public class PGSAuthenticator implements Authenticator {
       String clientIDKeycloak = client.getClientId();
 
       if (authCode == null) {
-        // Allow bypass for demoapp-public. Disallow for prod clients
-        if (clientIDKeycloak.contains("demoapp-public")) {
-          return Optional.absent();
-        } else {
-          return Optional.of(AuthenticationFlowError.INVALID_CREDENTIALS);
-        }
+        LOG.errorf("empty authcode received for playerid %s", player.getPlayerId());
+        return Optional.of(AuthenticationFlowError.INVALID_CREDENTIALS);
       }
 
       if (envVarPrefixMap.get(clientIDKeycloak) == null) {
