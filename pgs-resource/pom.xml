@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
     <artifactId>pgs-resource</artifactId>
-    <version>0.2.19</version>
+    <version>0.2.20</version>
     <name>PGSFlowResource</name>
     <description>PGS Proxy Resource forwards calls to PGS authenticator</description>
     <url>https://github.com/genvid/keycloak-pgs-identity-provider</url>
@@ -14,7 +14,7 @@
    <parent>
         <groupId>com.genvid.keycloak</groupId>
         <artifactId>pgs-spis</artifactId>
-        <version>0.2.19</version>
+        <version>0.2.20</version>
     </parent>
 
     <repositories>
