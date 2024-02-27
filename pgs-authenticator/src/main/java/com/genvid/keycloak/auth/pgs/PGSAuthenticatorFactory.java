@@ -8,11 +8,30 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.provider.ProviderConfigProperty;
 
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
+import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
+import com.amazonaws.services.dynamodbv2.document.DynamoDB;
+import com.amazonaws.services.dynamodbv2.document.Table;
+
 import java.util.List;
 
 public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     private static final String PROVIDER_ID = "pgs_authenticator";
+    private static AmazonDynamoDB client;
+    private static DynamoDB dynamoDB;
+
+    public PGSAuthenticatorFactory() {
+        super();
+        if (client == null) {
+            AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
+            builder.setRegion("us-west-2");
+            client = builder.build();
+            dynamoDB = new DynamoDB(client);
+            Table table = dynamoDB.getTable("keycloak_pgs_players");
+            table.getItem("playerID", "test", "gamePlayerID", "test");
+        }
+    }
 
     @Override
     public String getDisplayType() {
@@ -60,7 +79,7 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return new PGSAuthenticator(session);
+        return new PGSAuthenticator(session, dynamoDB);
     }
 
     @Override

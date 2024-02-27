@@ -19,8 +19,6 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
 
-import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
-import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
 import com.amazonaws.services.dynamodbv2.document.DynamoDB;
 import com.amazonaws.services.dynamodbv2.document.Table;
 import com.amazonaws.services.dynamodbv2.model.AmazonDynamoDBException;
@@ -41,10 +39,10 @@ import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
 
-  private static AmazonDynamoDB client;
-  private static DynamoDB dynamoDB;
+  private DynamoDB dynamoDB;
   private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
   private String playerDBName = "keycloak_pgs_players";
+
   Map<String, String> envVarPrefixMap = new HashMap<String, String>() {
     {
       put("demoapp-public", "TNR");
@@ -58,13 +56,8 @@ public class PGSAuthenticator implements Authenticator {
 
   private static final Logger LOG = Logger.getLogger(PGSAuthenticator.class);
 
-  public PGSAuthenticator(KeycloakSession session) {
-    if (client == null) {
-      AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
-      builder.setRegion("us-west-2");
-      client = builder.build();
-      dynamoDB = new DynamoDB(client);
-    }
+  public PGSAuthenticator(KeycloakSession session, DynamoDB dynamoDB) {
+    this.dynamoDB = dynamoDB;
   }
 
   @Override
