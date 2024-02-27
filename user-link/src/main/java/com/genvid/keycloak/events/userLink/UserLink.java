@@ -70,7 +70,7 @@ public class UserLink implements EventListenerProvider {
         unlinkPlayerFromUser(playerID);
       }
     } else {
-      LOG.warnf("Could not retrieve current userSession %", sessionID);
+      LOG.warnf("Could not retrieve current userSession %s", sessionID);
     }
   }
 

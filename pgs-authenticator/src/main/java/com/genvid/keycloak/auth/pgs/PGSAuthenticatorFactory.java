@@ -21,18 +21,6 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
     private static AmazonDynamoDB client;
     private static DynamoDB dynamoDB;
 
-    public PGSAuthenticatorFactory() {
-        super();
-        if (client == null) {
-            AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
-            builder.setRegion("us-west-2");
-            client = builder.build();
-            dynamoDB = new DynamoDB(client);
-            Table table = dynamoDB.getTable("keycloak_pgs_players");
-            table.getItem("playerID", "test", "gamePlayerID", "test");
-        }
-    }
-
     @Override
     public String getDisplayType() {
         return "PGS";
@@ -89,7 +77,14 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
-        // NOOP
+        if (client == null) {
+            AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
+            builder.setRegion("us-west-2");
+            client = builder.build();
+            dynamoDB = new DynamoDB(client);
+            Table table = dynamoDB.getTable("keycloak_pgs_players");
+            table.getItem("playerID", "test", "gamePlayerID", "test");
+        }
     }
 
     @Override
