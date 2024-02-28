@@ -260,11 +260,19 @@ public class PGSAuthenticator implements Authenticator {
           .setFromTokenResponse(tokenResponse);
 
       player.setCredential(credential);
+      if (!tokenResponse.isEmpty()) {
+        LOG.info("token response not empty %s" + player.getPlayerId());
+      } else {
+        LOG.errorf("token response is empty %s" + player.getPlayerId());
+      }
 
       boolean ok = verifyPlayer(player, applicationId,
           httpTransport, GsonFactory.getDefaultInstance());
-
-      LOG.info("Google authcode exchange success: Player_id " + player.getPlayerId());
+      if (ok) {
+        LOG.infof("Google authcode exchange success: Player_id %s" + player.getPlayerId());
+      } else {
+        LOG.errorf("Google authcode exchange failure: Player_id %s" + player.getPlayerId());
+      }
       return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
 
     } catch (IOException e) {
@@ -292,9 +300,12 @@ public class PGSAuthenticator implements Authenticator {
 
     ApplicationVerifyResponse resp = gamesAPI.applications().verify(applicationId).execute();
 
+    LOG.infof("PlayerID from AuthCode %s", resp.getPlayerId());
     if (player.getPlayerId().equals(resp.getPlayerId())) {
       return true;
     }
+    LOG.errorf("PlayerID from AuthCode %s does not match playerID from FE request [%s] vs [%s]", player.getPlayerId(),
+        resp.getPlayerId());
 
     return false;
   }
