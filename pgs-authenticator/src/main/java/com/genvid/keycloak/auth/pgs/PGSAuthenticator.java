@@ -261,17 +261,17 @@ public class PGSAuthenticator implements Authenticator {
 
       player.setCredential(credential);
       if (!tokenResponse.isEmpty()) {
-        LOG.info("token response not empty %s" + player.getPlayerId());
+        LOG.infof("token response not empty %s", player.getPlayerId());
       } else {
-        LOG.errorf("token response is empty %s" + player.getPlayerId());
+        LOG.errorf("token response is empty %s", player.getPlayerId());
       }
 
       boolean ok = verifyPlayer(player, applicationId,
           httpTransport, GsonFactory.getDefaultInstance());
       if (ok) {
-        LOG.infof("Google authcode exchange success: Player_id %s" + player.getPlayerId());
+        LOG.infof("Google authcode exchange success: Player_id %s", player.getPlayerId());
       } else {
-        LOG.errorf("Google authcode exchange failure: Player_id %s" + player.getPlayerId());
+        LOG.errorf("Google authcode exchange failure: Player_id %s", player.getPlayerId());
       }
       return ok ? Optional.absent() : Optional.of(AuthenticationFlowError.ACCESS_DENIED);
 
