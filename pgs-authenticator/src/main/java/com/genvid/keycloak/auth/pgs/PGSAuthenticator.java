@@ -300,11 +300,10 @@ public class PGSAuthenticator implements Authenticator {
 
     ApplicationVerifyResponse resp = gamesAPI.applications().verify(applicationId).execute();
 
-    LOG.infof("PlayerID from AuthCode %s", resp.getPlayerId());
     if (player.getPlayerId().equals(resp.getPlayerId())) {
       return true;
     }
-    LOG.errorf("PlayerID from AuthCode %s does not match playerID from FE request [%s] vs [%s]", player.getPlayerId(),
+    LOG.errorf("PlayerID from AuthCode does not match playerID from FE request [%s] vs [%s]", player.getPlayerId(),
         resp.getPlayerId());
 
     return false;
