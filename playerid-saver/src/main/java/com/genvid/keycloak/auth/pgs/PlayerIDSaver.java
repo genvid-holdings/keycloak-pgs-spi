@@ -27,7 +27,6 @@ public class PlayerIDSaver implements Authenticator {
 
         LOG.infof("playerID [%s], authcode [%s]", playerID, authcode);
         if (playerID == null || playerID == "") {
-            System.out.println("PLAYERID is null during PGS login");
             context.attempted();
             return;
         }

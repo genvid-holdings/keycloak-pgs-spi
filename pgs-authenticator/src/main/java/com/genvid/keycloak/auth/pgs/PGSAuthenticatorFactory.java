@@ -87,7 +87,6 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
             dynamoDB = new DynamoDB(client);
             Table table = dynamoDB.getTable("keycloak_pgs_players");
             table.getItem("playerID", "test", "gamePlayerID", "test");
-            LOG.info("DynamoDB reinitialized");
         }
     }
 

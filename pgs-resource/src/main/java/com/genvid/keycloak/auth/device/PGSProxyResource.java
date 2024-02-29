@@ -85,8 +85,8 @@ public class PGSProxyResource {
 
     if (pgsPlayerId != null) {
       addParamToMap(requestBodyParams, "pgs_player_id", pgsPlayerId);
-      LOG.infof("PlayerID supplied, will try silent login %s", pgsPlayerId);
     } else {
+      LOG.warn("PlayerID not supplied to pgs endpoint");
       return Response.status(Status.BAD_REQUEST)
           .header("Access-Control-Allow-Origin", requestOrigin)
           .entity("Missing PlayerID parameter")
@@ -94,7 +94,7 @@ public class PGSProxyResource {
     }
 
     if (accessToken != null) {
-      LOG.info("Access Token supplied");
+      LOG.info("Access Token supplied. Will attempt linking for GPG");
     }
 
     addParamToMap(requestBodyParams, "client_id", clientId);
@@ -120,7 +120,7 @@ public class PGSProxyResource {
       }
     } catch (Exception e) {
       // PGS flow threw an exception. Continue with Device Flow.
-      LOG.warnf("Exception sending to PGS.", e.getMessage());
+      LOG.warnf("Exception sending auth request from /pgs endpoint.", e.getMessage());
     }
 
     AuthDeviceFailureResponse resp = new AuthDeviceFailureResponse();
@@ -158,7 +158,7 @@ public class PGSProxyResource {
 
     try {
       if (pgsPlayerId != null && userId != null) {
-        LOG.infof("PlayerID and UserID supplied,  %s", pgsPlayerId, userId);
+        LOG.debugf("PlayerID and UserID supplied,  %s", pgsPlayerId, userId);
 
         ResourceTokenVerifier resourceTokenVerifier = new ResourceTokenVerifier(uriInfo.getBaseUri().toString());
         Boolean success = resourceTokenVerifier.inspectAccessTokenAndCheckUser(mile, accessToken, userId);
@@ -182,7 +182,7 @@ public class PGSProxyResource {
       if (errorDescription != "") {
         LOG.warnf("Failed to unlink user %s from playerID %s. Reason: %d", userId, pgsPlayerId, errorDescription);
       } else {
-        LOG.infof("Successfully unkined playerID %s. %s.", userId, pgsPlayerId);
+        LOG.infof("Successfully unlinked playerID %s. %s.", userId, pgsPlayerId);
       }
     } catch (Exception e) {
       errorDescription += e.getMessage();
@@ -210,7 +210,7 @@ public class PGSProxyResource {
         .header("Access-Control-Allow-Origin", requestOrigin);
     if (response.statusCode() != HttpStatus.SC_MOVED_TEMPORARILY
         || !location.isPresent()) {
-      String message = "PGS authentication did not succeed.";
+      String message = "PGS authentication did not succeed. ";
       AuthDeviceFailureResponse resp = new AuthDeviceFailureResponse();
       resp.message = message;
       resp.keycloakStatusCode = Integer.toString(response.statusCode());
@@ -222,7 +222,6 @@ public class PGSProxyResource {
           .build();
     }
 
-    LOG.info("Returning 200, PGS succeeded");
     AuthDeviceSuccessResponse resp = new AuthDeviceSuccessResponse();
     resp.pgsAuthResponse = location.get();
     String json = objectMapper.writeValueAsString(resp);
@@ -273,5 +272,4 @@ public class PGSProxyResource {
     }
     return sj.toString();
   }
-
 }

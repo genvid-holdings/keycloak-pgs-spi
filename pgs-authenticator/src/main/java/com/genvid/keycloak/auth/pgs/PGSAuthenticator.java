@@ -62,12 +62,10 @@ public class PGSAuthenticator implements Authenticator {
 
   @Override
   public void authenticate(AuthenticationFlowContext context) {
-    LOG.info("authenticator PGS called");
     MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
     String playerID = queryParams.getFirst("pgs_player_id");
     String authcode = queryParams.getFirst("pgs_auth_code");
     String trySilent = queryParams.getFirst("try_silent_auth");
-    LOG.infof("playerID [%s], authcode [%s]", playerID, authcode);
     try {
       if (trySilent == null) {
         context.attempted();
@@ -77,6 +75,8 @@ public class PGSAuthenticator implements Authenticator {
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
+
+      LOG.infof("authenticator PGS called. playerID [%s], authcode [%s]", playerID, authcode);
 
       // Check authentication Code
       Player player = new Player();
@@ -109,7 +109,7 @@ public class PGSAuthenticator implements Authenticator {
 
       String userId = userIdWrapper.get();
       if (userId == null || userId == "") {
-        LOG.infof("PlayerID is not linked %s", playerID);
+        LOG.debugf("PlayerID is not linked %s", playerID);
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
