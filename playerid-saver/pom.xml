@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
     <artifactId>playerid-saver</artifactId>
-    <version>0.2.31</version>
+    <version>0.2.32</version>
     <name>PlayerIDSaver</name>
     <description>PlayerIDSaver Authenticator Keycloak</description>
     <url>https://github.com/genvid/keycloak-pgs-identity-provider</url>
@@ -14,7 +14,7 @@
    <parent>
         <groupId>com.genvid.keycloak</groupId>
         <artifactId>pgs-spis</artifactId>
-        <version>0.2.31</version>
+        <version>0.2.32</version>
     </parent>
 
     <repositories>
