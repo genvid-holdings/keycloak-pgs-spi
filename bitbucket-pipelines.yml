@@ -110,6 +110,9 @@ definitions:
           - >
             if [ -z "$BRANCH_NAME" ]; then
                 BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
+                if [ "$BRANCH_NAME" == "main" ]; then
+                  BRANCH_NAME=$(git log -1 --pretty=%B | grep -oP 'Merged in \K\S+')
+                fi
             fi
           - export VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
           - apt-get update
@@ -123,7 +126,7 @@ definitions:
             cd ../;
           - mvn package
           - >
-            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator*;
+            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/playerid-saver* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator*;
             cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-resource/target/pgs-resource-$VERSION.jar tnr-keycloak-server/providers;
@@ -196,3 +199,4 @@ pipelines:
           - step: *verify
           - step: *lint
       - step: *version
+      - step: *merge-to-keycloak-branch
