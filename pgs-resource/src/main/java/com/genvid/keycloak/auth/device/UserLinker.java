@@ -32,7 +32,7 @@ public class UserLinker {
     try {
       Item item = table.getItem(playerIDField, playerID, "gamePlayerID", playerID);
       if (item == null) {
-        LOG.infof("PlayerID [%s] not linked, skipping...", playerID);
+        LOG.warnf("PlayerID [%s] not linked.", playerID);
         return true;
       }
 

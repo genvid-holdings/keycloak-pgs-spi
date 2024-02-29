@@ -35,24 +35,25 @@ public class TokenAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-        LOG.info("authenticator TokenAuthencator called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String accessToken = queryParams.getFirst("access_token");
-        if (accessToken != null) {
-            UserModel user = authenticateWithAccessToken(context, accessToken);
-            if (user != null) {
-                context.setUser(user);
-                LOG.infof("Token authentication succeeded for user", user.getId());
+        String playerID = queryParams.getFirst("pgs_player_id");
 
-                context.success();
-            } else {
-                LOG.warnf("Token authentication failed");
-                context.failure(AuthenticationFlowError.INVALID_CREDENTIALS);
-            }
+        if (accessToken == null) {
+            context.attempted();
             return;
         }
 
-        context.attempted();
+        UserModel user = authenticateWithAccessToken(context, accessToken);
+        if (user != null) {
+            context.setUser(user);
+            LOG.infof("Token authentication succeeded for user", user.getId());
+            context.success();
+        } else {
+            LOG.errorf("Token authentication failed for playerID [%s].", playerID);
+            context.failure(AuthenticationFlowError.INVALID_CREDENTIALS);
+        }
+        return;
     }
 
     @Override
