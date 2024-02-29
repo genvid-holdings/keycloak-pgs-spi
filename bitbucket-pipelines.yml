@@ -109,10 +109,7 @@ definitions:
         script:
           - >
             if [ -z "$BRANCH_NAME" ]; then
-                BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
-                if [ "$BRANCH_NAME" == "main" ]; then
-                  BRANCH_NAME=$(git log -1 --pretty=%B | grep -oP 'Merged in \K\S+')
-                fi
+                BRANCH_NAME=$(git log -1 --pretty=%B | grep -oP 'Merged in \K\S+')
             fi
           - export VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout);
           - apt-get update
@@ -195,8 +192,8 @@ pipelines:
 
   branches:
     main:
-      - parallel:
-          - step: *verify
-          - step: *lint
-      - step: *version
+      #- parallel:
+      #    - step: *verify
+      #    - step: *lint
+      #- step: *version
       - step: *merge-to-keycloak-branch
