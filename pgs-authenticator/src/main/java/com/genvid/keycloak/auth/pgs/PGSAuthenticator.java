@@ -19,10 +19,11 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
 
-import com.amazonaws.services.dynamodbv2.document.DynamoDB;
-import com.amazonaws.services.dynamodbv2.document.Table;
-import com.amazonaws.services.dynamodbv2.model.AmazonDynamoDBException;
-import com.amazonaws.services.dynamodbv2.document.Item;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
@@ -39,7 +40,8 @@ import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
 
-  private DynamoDB dynamoDB;
+  private static DynamoDbClient dynamoDbClient;
+
   private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
   private String playerDBName = "keycloak_pgs_players";
 
@@ -56,8 +58,12 @@ public class PGSAuthenticator implements Authenticator {
 
   private static final Logger LOG = Logger.getLogger(PGSAuthenticator.class);
 
-  public PGSAuthenticator(KeycloakSession session, DynamoDB dynamoDB) {
-    this.dynamoDB = dynamoDB;
+  public PGSAuthenticator(KeycloakSession session) {
+    if (dynamoDbClient == null) {
+      dynamoDbClient = DynamoDbClient.builder()
+          .region(software.amazon.awssdk.regions.Region.US_WEST_2)
+          .build();
+    }
   }
 
   @Override
@@ -81,14 +87,10 @@ public class PGSAuthenticator implements Authenticator {
       // Check authentication Code
       Player player = new Player();
       player.setPlayerId(playerID);
-      AtomicReference<Optional<AuthenticationFlowError>> authErrorWrapper = new AtomicReference<>();
 
-      Runnable exchangeOperation = () -> {
-        authErrorWrapper.set(exchangeAuthCode(authcode, player, context));
-      };
+      Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
 
-      logOperationWithDuration(exchangeOperation, "exchangeAuthCode");
-      if (authErrorWrapper.get().isPresent()) {
+      if (authError.isPresent()) {
         LOG.error("Code exchange did not succeed. Aborting PGS login.");
         context.attempted();
         return;
@@ -101,7 +103,7 @@ public class PGSAuthenticator implements Authenticator {
       Runnable getUserOperation = () -> {
         try {
           userIdWrapper.set(this.getUserIdByPlayerID(playerID));
-        } catch (AmazonDynamoDBException amazonException) {
+        } catch (DynamoDbException amazonException) {
           LOG.errorf("Issue with DynamoDB during PGS authentication. %s", amazonException.getMessage());
         }
       };
@@ -156,14 +158,27 @@ public class PGSAuthenticator implements Authenticator {
   }
 
   private String getUserIdByPlayerID(String playerID) {
-    Table table = dynamoDB.getTable(playerDBName);
+    GetItemRequest getItemRequest = GetItemRequest.builder()
+        .tableName(playerDBName)
+        .key(Map.of(
+            "playerID", AttributeValue.builder().s(playerID).build(),
+            "gamePlayerID", AttributeValue.builder().s(playerID).build()))
+        .build();
 
-    Item item = table.getItem("playerID", playerID, "gamePlayerID", playerID);
+    GetItemResponse response = dynamoDbClient.getItem(getItemRequest);
+    String requestId = response.responseMetadata().requestId();
+    LOG.infof("Operation to getItem for player %s with requestID %s", playerID, requestId);
+    java.util.Map<String, AttributeValue> item = response.item();
     if (item == null) {
+      LOG.infof("PlayerID [%s] is not in the table", playerID);
       return "";
-    } else {
-      return item.getString("userID");
     }
+    AttributeValue fieldValue = item.get("userID");
+    if (fieldValue != null) {
+      return fieldValue.s();
+    }
+
+    return "";
   }
 
   @Override
