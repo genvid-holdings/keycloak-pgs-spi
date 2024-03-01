@@ -20,6 +20,14 @@ import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
+import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
@@ -40,8 +48,9 @@ import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
 
+  private static DynamoDbEnhancedClient dynamoDbClientEnhanced;
   private static DynamoDbClient dynamoDbClient;
-
+  private static DynamoDbTable<PlayerItem> playersTable;
   private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
   private String playerDBName = "keycloak_pgs_players";
 
@@ -60,9 +69,41 @@ public class PGSAuthenticator implements Authenticator {
 
   public PGSAuthenticator(KeycloakSession session) {
     if (dynamoDbClient == null) {
-      dynamoDbClient = DynamoDbClient.builder()
-          .region(software.amazon.awssdk.regions.Region.US_WEST_2)
-          .build();
+      dynamoDbClient = DynamoDbClient.builder().region(software.amazon.awssdk.regions.Region.US_WEST_2).build();
+      dynamoDbClientEnhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
+
+      TableSchema<PlayerItem> tableSchema = TableSchema.fromBean(PlayerItem.class);
+      playersTable = dynamoDbClientEnhanced.table("keycloak_pgs_players", tableSchema);
+    }
+  }
+
+  @DynamoDbBean
+  public static class PlayerItem {
+    private String playerID;
+    private String gamePlayerID;
+    private String userID;
+
+    @DynamoDbPartitionKey
+    public String getPlayerID() {
+      return playerID;
+    }
+
+    public void setPlayerID(String playerID) {
+      this.playerID = playerID;
+    }
+
+    @DynamoDbSortKey
+    public String getGamePlayerID() {
+      return gamePlayerID;
+    }
+
+    public void setGamePlayerID(String gamePlayerID) {
+      this.gamePlayerID = gamePlayerID;
+    }
+
+    @DynamoDbAttribute("userID")
+    public String getUserID() {
+      return userID;
     }
   }
 
@@ -73,6 +114,8 @@ public class PGSAuthenticator implements Authenticator {
     String authcode = queryParams.getFirst("pgs_auth_code");
     String trySilent = queryParams.getFirst("try_silent_auth");
     try {
+      LOG.infof("authenticator PGS called. playerID [%s], authcode [%s]", playerID, authcode);
+
       if (trySilent == null) {
         context.attempted();
         return;
@@ -81,8 +124,6 @@ public class PGSAuthenticator implements Authenticator {
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
-
-      LOG.infof("authenticator PGS called. playerID [%s], authcode [%s]", playerID, authcode);
 
       // Check authentication Code
       Player player = new Player();
@@ -165,16 +206,40 @@ public class PGSAuthenticator implements Authenticator {
             "gamePlayerID", AttributeValue.builder().s(playerID).build()))
         .build();
 
-    GetItemResponse response = dynamoDbClient.getItem(getItemRequest);
-    String requestId = response.responseMetadata().requestId();
-    LOG.infof("Operation to getItem for player %s with requestID %s", playerID, requestId);
-    java.util.Map<String, AttributeValue> item = response.item();
+    Instant start = Instant.now();
+    LOG.info("Calling getItem");
+
+    PlayerItem keyItem = new PlayerItem();
+
+    keyItem.setPlayerID(playerID);
+    keyItem.setGamePlayerID(playerID);
+
+    // Create a GetItemEnhancedRequest with consistent read set to false
+    GetItemEnhancedRequest request = GetItemEnhancedRequest.builder()
+        .consistentRead(false)
+        .key(item -> item.partitionValue(playerID).sortValue(playerID)).build();
+
+    GetItemResponse getItemResponse = dynamoDbClient.getItem(getItemRequest);
+
+    Instant end1 = Instant.now();
+    Duration duration = Duration.between(start, end1);
+    LOG.infof("Operation getItem took %d with requestID %s", duration.toMillis(),
+        getItemResponse.responseMetadata().requestId());
+
+    PlayerItem itemEnhanced = playersTable.getItem(request);
+    Instant end = Instant.now();
+
+    Duration duration2 = Duration.between(end1, end);
+    LOG.infof("Operation getItem emhanced took %d", duration2.toMillis());
+
+    java.util.Map<String, AttributeValue> item = getItemResponse.item();
     if (item == null) {
       LOG.infof("PlayerID [%s] is not in the table", playerID);
       return "";
     }
     AttributeValue fieldValue = item.get("userID");
     if (fieldValue != null) {
+      LOG.infof("UserID %s", fieldValue.s());
       return fieldValue.s();
     }
 

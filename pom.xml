@@ -161,6 +161,11 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>sso</artifactId>
             <version>2.23.7</version>
-        </dependency>                                
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>dynamodb-enhanced</artifactId>
+            <version>2.23.7</version>
+        </dependency>                                         
     </dependencies>
 </project>

@@ -119,7 +119,7 @@ definitions:
           - apt install --assume-yes --no-install-recommends git openssh-client
           - git config --global user.name bitbucket-pipelines
           - git config --global user.email commits-noreply@genvidtech.com
-          - git clone git@bitbucket.org:genvidtech/tnr-keycloak-server.git
+          - git clone --branch main --depth 1 git@bitbucket.org:genvidtech/tnr-keycloak-server.git
           - >
             cd tnr-keycloak-server;
             git checkout -b $BRANCH_NAME;
