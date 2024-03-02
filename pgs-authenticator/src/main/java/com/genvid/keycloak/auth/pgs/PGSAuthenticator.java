@@ -30,7 +30,6 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortK
 import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 import com.google.api.client.auth.oauth2.BearerToken;
@@ -105,6 +104,10 @@ public class PGSAuthenticator implements Authenticator {
     public String getUserID() {
       return userID;
     }
+
+    public void setUserID(String userID) {
+      this.userID = userID;
+    }
   }
 
   @Override
@@ -132,11 +135,11 @@ public class PGSAuthenticator implements Authenticator {
 
       Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
 
-      if (authError.isPresent()) {
-        LOG.error("Code exchange did not succeed. Aborting PGS login.");
-        context.attempted();
-        return;
-      }
+      // if (authError.isPresent()) {
+      // LOG.error("Code exchange did not succeed. Aborting PGS login.");
+      // context.attempted();
+      // return;
+      // }
       KeycloakSession session = context.getSession();
 
       RealmModel realm = context.getRealm();
@@ -207,7 +210,6 @@ public class PGSAuthenticator implements Authenticator {
             "gamePlayerID", AttributeValue.builder().s(playerID).build()))
         .build();
 
-    Instant start = Instant.now();
     LOG.info("Calling getItem");
 
     PlayerItem keyItem = new PlayerItem();
@@ -220,31 +222,31 @@ public class PGSAuthenticator implements Authenticator {
         .consistentRead(false)
         .key(item -> item.partitionValue(playerID).sortValue(playerID)).build();
 
-    GetItemResponse getItemResponse = dynamoDbClient.getItem(getItemRequest);
+    // GetItemResponse getItemResponse = dynamoDbClient.getItem(getItemRequest);
 
-    Instant end1 = Instant.now();
-    Duration duration = Duration.between(start, end1);
-    LOG.infof("Operation getItem took %d with requestID %s", duration.toMillis(),
-        getItemResponse.responseMetadata().requestId());
+    Instant start = Instant.now();
+    // Duration duration = Duration.between(start, end1);
+    // LOG.infof("Operation getItem took %d with requestID %s", duration.toMillis(),
+    // getItemResponse.responseMetadata().requestId());
 
     PlayerItem itemEnhanced = playersTable.getItem(request);
     Instant end = Instant.now();
 
-    Duration duration2 = Duration.between(end1, end);
-    LOG.infof("Operation getItem emhanced took %d", duration2.toMillis());
+    Duration duration2 = Duration.between(start, end);
+    LOG.infof("Operation getItem enhanced took %d. Result: %s", duration2.toMillis(), itemEnhanced.userID);
 
-    java.util.Map<String, AttributeValue> item = getItemResponse.item();
-    if (item == null) {
-      LOG.infof("PlayerID [%s] is not in the table", playerID);
-      return "";
-    }
-    AttributeValue fieldValue = item.get("userID");
-    if (fieldValue != null) {
-      LOG.infof("UserID %s", fieldValue.s());
-      return fieldValue.s();
-    }
+    // java.util.Map<String, AttributeValue> item = getItemResponse.item();
+    // if (item == null) {
+    // LOG.infof("PlayerID [%s] is not in the table", playerID);
+    // return "";
+    // // }
+    // AttributeValue fieldValue = item.get("userID");
+    // if (fieldValue != null) {
+    // LOG.infof("UserID %s", fieldValue.s());
+    // return fieldValue.s();
+    // }
 
-    return "";
+    return itemEnhanced.userID;
   }
 
   @Override
