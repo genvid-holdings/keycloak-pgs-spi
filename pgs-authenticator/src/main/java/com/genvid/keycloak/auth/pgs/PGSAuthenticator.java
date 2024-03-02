@@ -135,11 +135,11 @@ public class PGSAuthenticator implements Authenticator {
 
       Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
 
-      // if (authError.isPresent()) {
-      // LOG.error("Code exchange did not succeed. Aborting PGS login.");
-      // context.attempted();
-      // return;
-      // }
+      if (authError.isPresent()) {
+        LOG.error("Code exchange did not succeed. Aborting PGS login.");
+        context.attempted();
+        return;
+      }
       KeycloakSession session = context.getSession();
 
       RealmModel realm = context.getRealm();
@@ -203,48 +203,22 @@ public class PGSAuthenticator implements Authenticator {
   }
 
   private String getUserIdByPlayerID(String playerID) {
-    GetItemRequest getItemRequest = GetItemRequest.builder()
-        .tableName(playerDBName)
-        .key(Map.of(
-            "playerID", AttributeValue.builder().s(playerID).build(),
-            "gamePlayerID", AttributeValue.builder().s(playerID).build()))
-        .build();
-
-    LOG.info("Calling getItem");
 
     PlayerItem keyItem = new PlayerItem();
 
     keyItem.setPlayerID(playerID);
     keyItem.setGamePlayerID(playerID);
 
-    // Create a GetItemEnhancedRequest with consistent read set to false
     GetItemEnhancedRequest request = GetItemEnhancedRequest.builder()
         .consistentRead(false)
         .key(item -> item.partitionValue(playerID).sortValue(playerID)).build();
 
-    // GetItemResponse getItemResponse = dynamoDbClient.getItem(getItemRequest);
-
     Instant start = Instant.now();
-    // Duration duration = Duration.between(start, end1);
-    // LOG.infof("Operation getItem took %d with requestID %s", duration.toMillis(),
-    // getItemResponse.responseMetadata().requestId());
-
     PlayerItem itemEnhanced = playersTable.getItem(request);
     Instant end = Instant.now();
 
-    Duration duration2 = Duration.between(start, end);
-    LOG.infof("Operation getItem enhanced took %d. Result: %s", duration2.toMillis(), itemEnhanced.userID);
-
-    // java.util.Map<String, AttributeValue> item = getItemResponse.item();
-    // if (item == null) {
-    // LOG.infof("PlayerID [%s] is not in the table", playerID);
-    // return "";
-    // // }
-    // AttributeValue fieldValue = item.get("userID");
-    // if (fieldValue != null) {
-    // LOG.infof("UserID %s", fieldValue.s());
-    // return fieldValue.s();
-    // }
+    Duration duration = Duration.between(start, end);
+    LOG.infof("Operation 'getItemEnhanced' took %d. Result: %s", duration.toMillis(), itemEnhanced.userID);
 
     return itemEnhanced.userID;
   }
