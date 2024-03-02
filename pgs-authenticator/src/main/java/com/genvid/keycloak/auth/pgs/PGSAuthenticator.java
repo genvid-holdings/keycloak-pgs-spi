@@ -114,7 +114,6 @@ public class PGSAuthenticator implements Authenticator {
     String authcode = queryParams.getFirst("pgs_auth_code");
     String trySilent = queryParams.getFirst("try_silent_auth");
     try {
-      LOG.infof("authenticator PGS called. playerID [%s], authcode [%s]", playerID, authcode);
 
       if (trySilent == null) {
         context.attempted();
@@ -124,6 +123,8 @@ public class PGSAuthenticator implements Authenticator {
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
         return;
       }
+
+      LOG.infof("authenticator PGS called. playerID [%s], authcode [%s]", playerID, authcode);
 
       // Check authentication Code
       Player player = new Player();
