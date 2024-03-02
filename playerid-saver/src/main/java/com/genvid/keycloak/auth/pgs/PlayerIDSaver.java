@@ -20,16 +20,17 @@ public class PlayerIDSaver implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-        LOG.info("authenticator PlayerIDSaver called");
+        LOG.debug("authenticator PlayerIDSaver called");
         MultivaluedMap<String, String> queryParams = context.getUriInfo().getQueryParameters();
         String playerID = queryParams.getFirst("pgs_player_id");
         String authcode = queryParams.getFirst("pgs_auth_code");
 
-        LOG.infof("playerID [%s], authcode [%s]", playerID, authcode);
         if (playerID == null || playerID == "") {
             context.attempted();
             return;
         }
+
+        LOG.debugf("playerID [%s], authcode [%s]", playerID, authcode);
 
         AuthenticationSessionModel authSession = context.getAuthenticationSession();
         authSession.setClientNote("playerID", playerID);
