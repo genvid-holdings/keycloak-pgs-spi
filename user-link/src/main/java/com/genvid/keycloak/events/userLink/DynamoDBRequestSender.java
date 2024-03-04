@@ -53,7 +53,7 @@ public class DynamoDBRequestSender {
 
     Instant end = Instant.now();
     Duration duration = Duration.between(start, end);
-    LOG.infof("UserLink Operation '%s' took %d milliseconds", operationName, duration.toMillis());
+    LOG.debugf("UserLink Operation '%s' took %d milliseconds", operationName, duration.toMillis());
 
     if (duration.toMillis() > 800) {
       LOG.infof("UserLink Operation Long '%s' took %d milliseconds", operationName, duration.toMillis());

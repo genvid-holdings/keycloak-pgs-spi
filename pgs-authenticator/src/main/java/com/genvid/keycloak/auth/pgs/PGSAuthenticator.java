@@ -137,7 +137,7 @@ public class PGSAuthenticator implements Authenticator {
 
     Instant end = Instant.now();
     Duration duration = Duration.between(start, end);
-    LOG.infof("PGSAuthenticator Operation '%s' took %d milliseconds", operationName, duration.toMillis());
+    LOG.debugf("PGSAuthenticator Operation '%s' took %d milliseconds", operationName, duration.toMillis());
     if (duration.toMillis() > 800) {
       LOG.infof("PGSAuthenticator Operation Long '%s' took %d milliseconds", operationName, duration.toMillis());
     }
