@@ -19,17 +19,6 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.storage.DatastoreProvider;
 
-import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
-import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
-import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
-import software.amazon.awssdk.enhanced.dynamodb.model.GetItemEnhancedRequest;
-import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
-
 import com.google.api.client.auth.oauth2.BearerToken;
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
@@ -45,12 +34,8 @@ import com.google.api.client.http.HttpRequest;
 
 public class PGSAuthenticator implements Authenticator {
 
-  private static DynamoDbEnhancedClient dynamoDbClientEnhanced;
-  private static DynamoDbClient dynamoDbClient;
-  private static DynamoDbTable<PlayerItem> playersTable;
   private String googleTokenEndpoint = "https://oauth2.googleapis.com/token";
-  private String playerDBName = "keycloak_pgs_players";
-
+  private DynamoDBRequestSender requestSender;
   Map<String, String> envVarPrefixMap = new HashMap<String, String>() {
     {
       put("demoapp-public", "TNR");
@@ -64,48 +49,8 @@ public class PGSAuthenticator implements Authenticator {
 
   private static final Logger LOG = Logger.getLogger(PGSAuthenticator.class);
 
-  public PGSAuthenticator(KeycloakSession session) {
-    if (dynamoDbClient == null) {
-      dynamoDbClient = DynamoDbClient.builder().region(software.amazon.awssdk.regions.Region.US_WEST_2).build();
-      dynamoDbClientEnhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
-
-      TableSchema<PlayerItem> tableSchema = TableSchema.fromBean(PlayerItem.class);
-      playersTable = dynamoDbClientEnhanced.table("keycloak_pgs_players", tableSchema);
-    }
-  }
-
-  @DynamoDbBean
-  public static class PlayerItem {
-    private String playerID;
-    private String gamePlayerID;
-    private String userID;
-
-    @DynamoDbPartitionKey
-    public String getPlayerID() {
-      return playerID;
-    }
-
-    public void setPlayerID(String playerID) {
-      this.playerID = playerID;
-    }
-
-    @DynamoDbSortKey
-    public String getGamePlayerID() {
-      return gamePlayerID;
-    }
-
-    public void setGamePlayerID(String gamePlayerID) {
-      this.gamePlayerID = gamePlayerID;
-    }
-
-    @DynamoDbAttribute("userID")
-    public String getUserID() {
-      return userID;
-    }
-
-    public void setUserID(String userID) {
-      this.userID = userID;
-    }
+  public PGSAuthenticator(KeycloakSession session, DynamoDBRequestSender requestSender) {
+    this.requestSender = requestSender;
   }
 
   @Override
@@ -138,17 +83,13 @@ public class PGSAuthenticator implements Authenticator {
         context.attempted();
         return;
       }
-      KeycloakSession session = context.getSession();
 
+      KeycloakSession session = context.getSession();
       RealmModel realm = context.getRealm();
       AtomicReference<String> userIdWrapper = new AtomicReference<>();
 
       Runnable getUserOperation = () -> {
-        try {
-          userIdWrapper.set(this.getUserIdByPlayerID(playerID));
-        } catch (DynamoDbException amazonException) {
-          LOG.errorf("Issue with DynamoDB during PGS authentication. %s", amazonException.getMessage());
-        }
+        userIdWrapper.set(requestSender.getUserIdByPlayerID(playerID));
       };
       logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
 
@@ -196,29 +137,10 @@ public class PGSAuthenticator implements Authenticator {
 
     Instant end = Instant.now();
     Duration duration = Duration.between(start, end);
-
-    LOG.infof("Operation '%s' took %d milliseconds", operationName, duration.toMillis());
-  }
-
-  private String getUserIdByPlayerID(String playerID) {
-
-    PlayerItem keyItem = new PlayerItem();
-
-    keyItem.setPlayerID(playerID);
-    keyItem.setGamePlayerID(playerID);
-
-    GetItemEnhancedRequest request = GetItemEnhancedRequest.builder()
-        .consistentRead(false)
-        .key(item -> item.partitionValue(playerID).sortValue(playerID)).build();
-
-    Instant start = Instant.now();
-    PlayerItem itemEnhanced = playersTable.getItem(request);
-    Instant end = Instant.now();
-
-    Duration duration = Duration.between(start, end);
-    LOG.infof("Operation 'getItemEnhanced' took %d. Result: %s", duration.toMillis(), itemEnhanced.userID);
-
-    return itemEnhanced.userID;
+    LOG.infof("PGSAuthenticator Operation '%s' took %d milliseconds", operationName, duration.toMillis());
+    if (duration.toMillis() > 800) {
+      LOG.infof("PGSAuthenticator Operation Long '%s' took %d milliseconds", operationName, duration.toMillis());
+    }
   }
 
   @Override

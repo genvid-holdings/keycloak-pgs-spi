@@ -12,31 +12,55 @@ import org.keycloak.models.UserModel;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.storage.DatastoreProvider;
 
-import com.amazonaws.services.dynamodbv2.AmazonDynamoDB;
-import com.amazonaws.services.dynamodbv2.AmazonDynamoDBClientBuilder;
-import com.amazonaws.services.dynamodbv2.document.DynamoDB;
-import com.amazonaws.services.dynamodbv2.document.Item;
-import com.amazonaws.services.dynamodbv2.document.Table;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
 public class UserLink implements EventListenerProvider {
-  private static AmazonDynamoDB client;
-  private static DynamoDB dynamoDB;
+  private DynamoDBRequestSender requestSender;
 
   private final KeycloakSession session;
 
   private static final Logger LOG = Logger.getLogger(UserLink.class);
-  private String playerDBName = "keycloak_pgs_players";
   private String playerIDField = "playerID";
-  private String gamePlayerIDField = "gamePlayerID";
-  private String userIDField = "userID";
 
-  public UserLink(KeycloakSession session) {
+  public UserLink(KeycloakSession session, DynamoDBRequestSender requestSender) {
     this.session = session;
-    if (client == null) {
-      AmazonDynamoDBClientBuilder builder = AmazonDynamoDBClientBuilder.standard();
-      builder.setRegion("us-west-2");
-      client = builder.build();
-      dynamoDB = new DynamoDB(client);
+    this.requestSender = requestSender;
+  }
+
+  @DynamoDbBean
+  public static class PlayerItem {
+    private String playerID;
+    private String gamePlayerID;
+    private String userID;
+
+    @DynamoDbPartitionKey
+    public String getPlayerID() {
+      return playerID;
+    }
+
+    public void setPlayerID(String playerID) {
+      this.playerID = playerID;
+    }
+
+    @DynamoDbSortKey
+    public String getGamePlayerID() {
+      return gamePlayerID;
+    }
+
+    public void setGamePlayerID(String gamePlayerID) {
+      this.gamePlayerID = gamePlayerID;
+    }
+
+    @DynamoDbAttribute("userID")
+    public String getUserID() {
+      return userID;
+    }
+
+    public void setUserID(String userID) {
+      this.userID = userID;
     }
   }
 
@@ -59,17 +83,11 @@ public class UserLink implements EventListenerProvider {
   }
 
   private void linkPlayerToUser(String playerID, String userID, RealmModel realm) {
-    Table table = dynamoDB.getTable(playerDBName);
     try {
-      Item item = table.getItem(playerIDField, playerID, gamePlayerIDField, playerID);
-      if (item == null || !item.getString(userIDField).equals(userID)) {
-        Item newItem = new Item().withPrimaryKey(
-            playerIDField, playerID,
-            gamePlayerIDField, playerID)
-            .withString(userIDField, userID);
+      String userIDFromDB = requestSender.getUserIdByPlayerID(playerID);
 
-        table.putItem(newItem);
-
+      if (userIDFromDB == null || !userID.equals(userIDFromDB)) {
+        requestSender.addUserIdToTable(playerID, userID);
         LOG.infof("Successfully linked playerID [%s] to user [%s]", playerID, userID);
         addPgsLinkedUserAttribute(realm, userID);
       }

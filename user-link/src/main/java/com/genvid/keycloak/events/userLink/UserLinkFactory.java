@@ -8,10 +8,11 @@ import org.keycloak.models.KeycloakSessionFactory;
 
 public class UserLinkFactory implements EventListenerProviderFactory {
     private static final String ID = "user-link";
+    private static DynamoDBRequestSender dynamoDBRequestSender;
 
     @Override
     public EventListenerProvider create(KeycloakSession session) {
-        return new UserLink(session);
+        return new UserLink(session, dynamoDBRequestSender);
     }
 
     @Override
@@ -21,7 +22,8 @@ public class UserLinkFactory implements EventListenerProviderFactory {
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
-        // NOOP
+        UserLinkFactory.dynamoDBRequestSender = new DynamoDBRequestSender();
+        UserLinkFactory.dynamoDBRequestSender.start();
     }
 
     @Override

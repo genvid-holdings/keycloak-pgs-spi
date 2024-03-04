@@ -13,6 +13,7 @@ import java.util.List;
 public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     private static final String PROVIDER_ID = "pgs_authenticator";
+    private static DynamoDBRequestSender dynamoDBRequestSender;
 
     @Override
     public String getDisplayType() {
@@ -60,16 +61,17 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return new PGSAuthenticator(session);
+        return new PGSAuthenticator(session, dynamoDBRequestSender);
     }
 
     @Override
     public void init(Config.Scope config) {
-        // NOOP
     }
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
+        PGSAuthenticatorFactory.dynamoDBRequestSender = new DynamoDBRequestSender();
+        PGSAuthenticatorFactory.dynamoDBRequestSender.start();
     }
 
     @Override
