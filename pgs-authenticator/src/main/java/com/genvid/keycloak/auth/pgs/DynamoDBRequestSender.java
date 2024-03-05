@@ -40,8 +40,11 @@ public class DynamoDBRequestSender {
   }
 
   public void start() {
+    getUserIdByPlayerID(fakePlayerID);
+
     ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     AtomicReference<String> userIdWrapper = new AtomicReference<>();
+
     Runnable getUserOperation = () -> {
       userIdWrapper.set(getUserIdByPlayerID(fakePlayerID));
     };
