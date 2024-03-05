@@ -110,6 +110,11 @@
             <artifactId>aws-java-sdk-dynamodb</artifactId>
             <version>1.12.647</version>
         </dependency>
+        <dependency>        
+                <groupId>genvid</groupId>
+                <artifactId>pgs-authenticator</artifactId>
+                <version>0.2.39</version>
+        </dependency>     
      
     </dependencies>
 

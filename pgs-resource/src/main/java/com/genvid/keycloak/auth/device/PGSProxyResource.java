@@ -33,6 +33,8 @@ import java.io.IOException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import com.genvid.keycloak.auth.pgs.DynamoDBRequestSender;
+
 /**
  * { @code curl -v http://localhost:8080/realms/MILE/auth-custom/device }.
  */
@@ -44,7 +46,7 @@ public class PGSProxyResource {
   private static String mile = "MILE";
   private static String mileRealm = "/realms/" + mile;
   private static String authPath = "/protocol/openid-connect/auth";
-  private UserLinker userLinker = new UserLinker();
+  private DynamoDBRequestSender requestSender;
 
   public PGSProxyResource(KeycloakSession session) {
   }
@@ -166,7 +168,8 @@ public class PGSProxyResource {
           errorDescription = "Request authentication failure.; ";
           status = Response.Status.FORBIDDEN;
         } else {
-          boolean unlinkSuccess = userLinker.unlinkPlayerFromUser(pgsPlayerId, userId);
+          DynamoDBRequestSender requestSender = new DynamoDBRequestSender("UserUnlink", 0);
+          boolean unlinkSuccess = requestSender.removePlayerFromTable(pgsPlayerId);
           if (!unlinkSuccess) {
             errorDescription += "DynamoDB operation failure";
           }

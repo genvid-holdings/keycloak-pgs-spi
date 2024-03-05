@@ -92,7 +92,7 @@ public class PGSAuthenticator implements Authenticator {
       Runnable getUserOperation = () -> {
         userIdWrapper.set(requestSender.getUserIdByPlayerID(playerID));
       };
-      logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
+      requestSender.logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
 
       String userId = userIdWrapper.get();
       if (userId == null || userId == "") {
@@ -112,7 +112,7 @@ public class PGSAuthenticator implements Authenticator {
           context.failure(AuthenticationFlowError.UNKNOWN_USER);
         }
       };
-      logOperationWithDuration(getUserbyIdOperation, "getUserbyIdFromKeycloak");
+      requestSender.logOperationWithDuration(getUserbyIdOperation, "getUserbyIdFromKeycloak");
       UserModel existingUser = existingUserWrapper.get();
       if (existingUser == null) {
         LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
@@ -128,23 +128,6 @@ public class PGSAuthenticator implements Authenticator {
       LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
       e.printStackTrace();
       return;
-    }
-  }
-
-  public static void logOperationWithDuration(Runnable operation, String operationName) {
-    Instant start = Instant.now();
-
-    operation.run();
-
-    Instant end = Instant.now();
-    Duration duration = Duration.between(start, end);
-
-    if (duration.toMillis() > 800) {
-      LOG.infof("PGSAuthenticator Operation Long '%s' took %d milliseconds", operationName, duration.toMillis());
-    } else if (duration.toMillis() < 50) {
-      LOG.infof("PGSAuthenticator Operation Short '%s' took %d milliseconds", operationName, duration.toMillis());
-    } else {
-      LOG.infof("PGSAuthenticator Operation Medium '%s' took %d milliseconds", operationName, duration.toMillis());
     }
   }
 

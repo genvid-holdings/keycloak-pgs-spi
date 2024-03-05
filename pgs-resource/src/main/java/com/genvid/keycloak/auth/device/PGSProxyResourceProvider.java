@@ -4,7 +4,6 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.services.resource.RealmResourceProvider;
 
 public class PGSProxyResourceProvider implements RealmResourceProvider {
-
     private final KeycloakSession session;
 
     public PGSProxyResourceProvider(KeycloakSession session) {
@@ -13,6 +12,7 @@ public class PGSProxyResourceProvider implements RealmResourceProvider {
 
     @Override
     public Object getResource() {
+
         return new PGSProxyResource(session);
     }
 

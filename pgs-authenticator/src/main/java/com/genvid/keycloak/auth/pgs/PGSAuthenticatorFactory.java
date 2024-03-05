@@ -8,12 +8,14 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.provider.ProviderConfigProperty;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     private static final String PROVIDER_ID = "pgs_authenticator";
-    private static DynamoDBRequestSender dynamoDBRequestSender;
+    private DynamoDBRequestSender dynamoDBRequestSender;
 
     @Override
     public String getDisplayType() {
@@ -70,8 +72,8 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
-        PGSAuthenticatorFactory.dynamoDBRequestSender = new DynamoDBRequestSender();
-        PGSAuthenticatorFactory.dynamoDBRequestSender.start();
+        dynamoDBRequestSender = new DynamoDBRequestSender("PGSAuthenticator", 0);
+        dynamoDBRequestSender.start();
     }
 
     @Override
