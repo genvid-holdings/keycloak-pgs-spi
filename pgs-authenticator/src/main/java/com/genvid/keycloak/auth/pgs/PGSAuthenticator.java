@@ -3,8 +3,6 @@ package com.genvid.keycloak.auth.pgs;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.ws.rs.core.MultivaluedMap;
@@ -76,14 +74,14 @@ public class PGSAuthenticator implements Authenticator {
       Player player = new Player();
       player.setPlayerId(playerID);
 
-      // Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode,
-      // player, context);
+      Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode,
+          player, context);
 
-      // if (authError.isPresent()) {
-      // LOG.error("Code exchange did not succeed. Aborting PGS login.");
-      // context.attempted();
-      // return;
-      // }
+      if (authError.isPresent()) {
+        LOG.error("Code exchange did not succeed. Aborting PGS login.");
+        context.attempted();
+        return;
+      }
 
       KeycloakSession session = context.getSession();
       RealmModel realm = context.getRealm();

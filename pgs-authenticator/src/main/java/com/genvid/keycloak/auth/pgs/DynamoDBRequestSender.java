@@ -4,7 +4,6 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -69,7 +68,7 @@ public class DynamoDBRequestSender {
 
   private long generateRandomDelay() {
     Random random = new Random();
-    return (long) (10 + random.nextDouble() * intervalSeconds);
+    return intervalSeconds * (long) (0.5 + random.nextDouble());
   }
 
   public String getUserIdByPlayerID(String playerID) {
@@ -110,7 +109,7 @@ public class DynamoDBRequestSender {
       playersTable.putItem(putRequest);
 
     } catch (DynamoDbException amazonException) {
-      LOG.errorf("Issue with DynamoDB in %s. %s", callerName, amazonException.getMessage());
+      LOG.errorf("Issue with DynamoDB during addition in %s. %s", callerName, amazonException.getMessage());
     }
     return null;
   }
