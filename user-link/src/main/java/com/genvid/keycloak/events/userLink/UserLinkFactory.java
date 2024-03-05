@@ -23,8 +23,11 @@ public class UserLinkFactory implements EventListenerProviderFactory {
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
+        System.out.println("UserLine postInit entered");
         UserLinkFactory.dynamoDBRequestSender = new DynamoDBRequestSender("UserLink", 5);
         UserLinkFactory.dynamoDBRequestSender.start();
+        System.out.println("UserLine postInit ended");
+
     }
 
     @Override

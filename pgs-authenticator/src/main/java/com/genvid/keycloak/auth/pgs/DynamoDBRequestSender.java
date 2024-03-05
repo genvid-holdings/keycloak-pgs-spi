@@ -42,17 +42,19 @@ public class DynamoDBRequestSender {
 
   public void start() {
     if (dynamoDbClient == null) {
+      System.out.println("start dynamodb");
       dynamoDbClient = DynamoDbClient.builder().region(software.amazon.awssdk.regions.Region.US_WEST_2).build();
       dynamoDbClientEnhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
 
       TableSchema<PlayerItem> tableSchema = TableSchema.fromBean(PlayerItem.class);
       playersTable = dynamoDbClientEnhanced.table(playerDBName, tableSchema);
-
+      System.out.println("table initialized");
       // Added to avoid spike on 1st call after deployment.
       getUserIdByPlayerID(fakePlayerID);
     }
 
     if (intervalSeconds > 0) {
+      System.out.println("starting load testing");
       ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
       AtomicReference<String> userIdWrapper = new AtomicReference<>();
 
@@ -61,6 +63,8 @@ public class DynamoDBRequestSender {
       };
 
       executor.scheduleAtFixedRate(() -> {
+        System.out.println("Executed scheduled action");
+
         logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
       }, 0, generateRandomDelay(), TimeUnit.SECONDS);
     }

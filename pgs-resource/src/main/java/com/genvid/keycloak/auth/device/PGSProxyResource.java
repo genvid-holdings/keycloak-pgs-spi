@@ -46,7 +46,6 @@ public class PGSProxyResource {
   private static String mile = "MILE";
   private static String mileRealm = "/realms/" + mile;
   private static String authPath = "/protocol/openid-connect/auth";
-  private DynamoDBRequestSender requestSender;
 
   public PGSProxyResource(KeycloakSession session) {
   }
