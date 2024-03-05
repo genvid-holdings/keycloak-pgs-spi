@@ -9,7 +9,7 @@ import com.genvid.keycloak.auth.pgs.DynamoDBRequestSender;
 
 public class UserLinkFactory implements EventListenerProviderFactory {
     private static final String ID = "user-link";
-    private static DynamoDBRequestSender dynamoDBRequestSender;
+    private DynamoDBRequestSender dynamoDBRequestSender;
 
     @Override
     public EventListenerProvider create(KeycloakSession session) {
@@ -24,8 +24,12 @@ public class UserLinkFactory implements EventListenerProviderFactory {
     @Override
     public void postInit(KeycloakSessionFactory factory) {
         System.out.println("UserLine postInit entered");
-        UserLinkFactory.dynamoDBRequestSender = new DynamoDBRequestSender("UserLink", 5);
-        UserLinkFactory.dynamoDBRequestSender.start();
+        dynamoDBRequestSender = new DynamoDBRequestSender("UserLink", 5);
+        try {
+            dynamoDBRequestSender.start();
+        } catch (Exception e) {
+            System.out.println("Excetion!!!!");
+        }
         System.out.println("UserLine postInit ended");
 
     }
