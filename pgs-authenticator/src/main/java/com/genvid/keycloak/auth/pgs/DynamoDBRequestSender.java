@@ -2,6 +2,7 @@ package com.genvid.keycloak.auth.pgs;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
+import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -26,7 +27,7 @@ public class DynamoDBRequestSender {
   private String playerDBName = "keycloak_pgs_players";
   private String fakePlayerID = "FAKE_PLAYER_ID";
   private static final Logger LOG = Logger.getLogger(DynamoDBRequestSender.class);
-  private static final long INTERVAL_MINUTES = 1;
+  private static final long INTERVAL_SECONDS = 20;
 
   public DynamoDBRequestSender() {
     if (dynamoDbClient == null) {
@@ -47,7 +48,12 @@ public class DynamoDBRequestSender {
 
     executor.scheduleAtFixedRate(() -> {
       PGSAuthenticator.logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
-    }, 0, INTERVAL_MINUTES, TimeUnit.MINUTES);
+    }, 0, generateRandomDelay(), TimeUnit.SECONDS);
+  }
+
+  private static long generateRandomDelay() {
+    Random random = new Random();
+    return (long) (10 + random.nextDouble() * INTERVAL_SECONDS);
   }
 
   public String getUserIdByPlayerID(String playerID) {

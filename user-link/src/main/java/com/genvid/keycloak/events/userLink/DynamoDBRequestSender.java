@@ -4,6 +4,10 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Random;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.jboss.logging.Logger;
@@ -25,6 +29,8 @@ public class DynamoDBRequestSender {
   private static DynamoDbTable<PlayerItem> playersTable;
   private String playerDBName = "keycloak_pgs_players";
   private String fakePlayerID = "FAKE_PLAYER_ID";
+  private static final long INTERVAL_SECONDS = 5;
+
   private static final Logger LOG = Logger.getLogger(DynamoDBRequestSender.class);
 
   public DynamoDBRequestSender() {
@@ -38,12 +44,20 @@ public class DynamoDBRequestSender {
   }
 
   public void start() {
+    ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     AtomicReference<String> userIdWrapper = new AtomicReference<>();
     Runnable getUserOperation = () -> {
       userIdWrapper.set(getUserIdByPlayerID(fakePlayerID));
     };
 
-    logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
+    executor.scheduleAtFixedRate(() -> {
+      DynamoDBRequestSender.logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
+    }, 0, generateRandomDelay(), TimeUnit.SECONDS);
+  }
+
+  private static long generateRandomDelay() {
+    Random random = new Random();
+    return (long) (1 + random.nextDouble() * INTERVAL_SECONDS);
   }
 
   public static void logOperationWithDuration(Runnable operation, String operationName) {
@@ -53,10 +67,14 @@ public class DynamoDBRequestSender {
 
     Instant end = Instant.now();
     Duration duration = Duration.between(start, end);
-    LOG.debugf("UserLink Operation '%s' took %d milliseconds", operationName, duration.toMillis());
+    LOG.infof("UserLink Operation '%s' took %d milliseconds", operationName, duration.toMillis());
 
     if (duration.toMillis() > 800) {
       LOG.infof("UserLink Operation Long '%s' took %d milliseconds", operationName, duration.toMillis());
+    } else if (duration.toMillis() < 50) {
+      LOG.infof("UserLink Operation Short '%s' took %d milliseconds", operationName, duration.toMillis());
+    } else {
+      LOG.infof("UserLink Operation Medium '%s' took %d milliseconds", operationName, duration.toMillis());
     }
   }
 
