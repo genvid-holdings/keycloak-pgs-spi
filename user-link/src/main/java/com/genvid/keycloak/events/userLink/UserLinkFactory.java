@@ -28,7 +28,7 @@ public class UserLinkFactory implements EventListenerProviderFactory {
         try {
             dynamoDBRequestSender.start();
         } catch (Exception e) {
-            System.out.println("Excetion!!!!");
+            System.out.println("Excetion!!!! " + e.getMessage());
         }
         System.out.println("UserLine postInit ended");
 
