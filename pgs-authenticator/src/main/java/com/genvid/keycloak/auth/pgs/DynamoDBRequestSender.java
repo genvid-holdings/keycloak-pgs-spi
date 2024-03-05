@@ -27,7 +27,7 @@ public class DynamoDBRequestSender {
   private String playerDBName = "keycloak_pgs_players";
   private String fakePlayerID = "FAKE_PLAYER_ID";
   private static final Logger LOG = Logger.getLogger(DynamoDBRequestSender.class);
-  private static final long INTERVAL_SECONDS = 20;
+  private static final long INTERVAL_SECONDS = 8;
 
   public DynamoDBRequestSender() {
     if (dynamoDbClient == null) {
