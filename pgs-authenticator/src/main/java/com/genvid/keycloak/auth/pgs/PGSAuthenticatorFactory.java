@@ -70,12 +70,8 @@ public class PGSAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
-        System.out.println("PGSAuth postInit entered");
-
         dynamoDBRequestSender = new DynamoDBRequestSender("PGSAuthenticator", 8);
         dynamoDBRequestSender.start();
-        System.out.println("PGSAuth postInit entered");
-
     }
 
     @Override

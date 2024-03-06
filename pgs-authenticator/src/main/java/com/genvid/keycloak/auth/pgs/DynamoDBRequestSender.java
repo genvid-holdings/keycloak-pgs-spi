@@ -41,38 +41,43 @@ public class DynamoDBRequestSender {
   }
 
   public void start() {
-    if (dynamoDbClient == null) {
-      dynamoDbClient = DynamoDbClient.builder().region(software.amazon.awssdk.regions.Region.US_WEST_2).build();
-      dynamoDbClientEnhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
+    try {
+      LOG.infof("Starting dynamoDbClient for %s", callerName);
+      if (dynamoDbClient == null) {
+        synchronized (DynamoDBRequestSender.class) {
+          if (dynamoDbClient == null) {
+            dynamoDbClient = DynamoDbClient.builder().region(software.amazon.awssdk.regions.Region.US_WEST_2).build();
+            dynamoDbClientEnhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
 
-      TableSchema<PlayerItem> tableSchema = TableSchema.fromBean(PlayerItem.class);
-      playersTable = dynamoDbClientEnhanced.table(playerDBName, tableSchema);
-      System.out.println("table initialized");
-      // Added to avoid spike on 1st call after deployment.
-      getUserIdByPlayerID(fakePlayerID);
-      System.out.println("fake player get called");
-    }
+            TableSchema<PlayerItem> tableSchema = TableSchema.fromBean(PlayerItem.class);
+            playersTable = dynamoDbClientEnhanced.table(playerDBName, tableSchema);
+            // Added to avoid spike on 1st call after deployment.
+            getUserIdByPlayerID(fakePlayerID);
+          }
+        }
+      }
 
-    if (intervalSeconds > 0) {
-      System.out.println("starting load testing");
-      ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
-      AtomicReference<String> userIdWrapper = new AtomicReference<>();
+      if (intervalSeconds > 0) {
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+        AtomicReference<String> userIdWrapper = new AtomicReference<>();
 
-      Runnable getUserOperation = () -> {
-        userIdWrapper.set(getUserIdByPlayerID(fakePlayerID));
-      };
+        Runnable getUserOperation = () -> {
+          userIdWrapper.set(getUserIdByPlayerID(fakePlayerID));
+        };
 
-      executor.scheduleAtFixedRate(() -> {
-        System.out.println("Executed scheduled action");
-
-        logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
-      }, 0, generateRandomDelay(), TimeUnit.SECONDS);
+        executor.scheduleAtFixedRate(() -> {
+          logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
+        }, 0, generateRandomDelay(), TimeUnit.SECONDS);
+      }
+    } catch (Exception e) {
+      LOG.errorf("Failed to start dynamodb for %, error ", callerName, e.getMessage());
     }
   }
 
   private long generateRandomDelay() {
     Random random = new Random();
-    return intervalSeconds * (long) (0.5 + random.nextDouble());
+
+    return (long) (intervalSeconds * (0.5 + random.nextDouble()));
   }
 
   public String getUserIdByPlayerID(String playerID) {
