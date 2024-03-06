@@ -42,7 +42,6 @@ public class DynamoDBRequestSender {
 
   public void start() {
     if (dynamoDbClient == null) {
-      System.out.println("start dynamodb");
       dynamoDbClient = DynamoDbClient.builder().region(software.amazon.awssdk.regions.Region.US_WEST_2).build();
       dynamoDbClientEnhanced = DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
 
@@ -51,6 +50,7 @@ public class DynamoDBRequestSender {
       System.out.println("table initialized");
       // Added to avoid spike on 1st call after deployment.
       getUserIdByPlayerID(fakePlayerID);
+      System.out.println("fake player get called");
     }
 
     if (intervalSeconds > 0) {
