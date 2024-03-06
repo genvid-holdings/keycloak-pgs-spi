@@ -3,8 +3,6 @@ package com.genvid.keycloak.auth.pgs;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.ws.rs.core.MultivaluedMap;
@@ -76,7 +74,8 @@ public class PGSAuthenticator implements Authenticator {
       Player player = new Player();
       player.setPlayerId(playerID);
 
-      Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode, player, context);
+      Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode,
+          player, context);
 
       if (authError.isPresent()) {
         LOG.error("Code exchange did not succeed. Aborting PGS login.");
@@ -91,7 +90,7 @@ public class PGSAuthenticator implements Authenticator {
       Runnable getUserOperation = () -> {
         userIdWrapper.set(requestSender.getUserIdByPlayerID(playerID));
       };
-      logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
+      requestSender.logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
 
       String userId = userIdWrapper.get();
       if (userId == null || userId == "") {
@@ -111,7 +110,7 @@ public class PGSAuthenticator implements Authenticator {
           context.failure(AuthenticationFlowError.UNKNOWN_USER);
         }
       };
-      logOperationWithDuration(getUserbyIdOperation, "getUserbyIdFromKeycloak");
+      requestSender.logOperationWithDuration(getUserbyIdOperation, "getUserbyIdFromKeycloak");
       UserModel existingUser = existingUserWrapper.get();
       if (existingUser == null) {
         LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
@@ -127,19 +126,6 @@ public class PGSAuthenticator implements Authenticator {
       LOG.errorf("Unexpected issue during PGS authentication", e.getMessage());
       e.printStackTrace();
       return;
-    }
-  }
-
-  public static void logOperationWithDuration(Runnable operation, String operationName) {
-    Instant start = Instant.now();
-
-    operation.run();
-
-    Instant end = Instant.now();
-    Duration duration = Duration.between(start, end);
-    LOG.debugf("PGSAuthenticator Operation '%s' took %d milliseconds", operationName, duration.toMillis());
-    if (duration.toMillis() > 800) {
-      LOG.infof("PGSAuthenticator Operation Long '%s' took %d milliseconds", operationName, duration.toMillis());
     }
   }
 

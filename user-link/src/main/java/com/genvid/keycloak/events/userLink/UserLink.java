@@ -17,6 +17,8 @@ import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
 import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
 
+import com.genvid.keycloak.auth.pgs.DynamoDBRequestSender;
+
 public class UserLink implements EventListenerProvider {
   private DynamoDBRequestSender requestSender;
 
@@ -87,7 +89,7 @@ public class UserLink implements EventListenerProvider {
       String userIDFromDB = requestSender.getUserIdByPlayerID(playerID);
 
       if (userIDFromDB == null || !userID.equals(userIDFromDB)) {
-        requestSender.addUserIdToTable(playerID, userID);
+        requestSender.addPlayerToTable(playerID, userID);
         LOG.infof("Successfully linked playerID [%s] to user [%s]", playerID, userID);
         addPgsLinkedUserAttribute(realm, userID);
       }
