@@ -86,7 +86,7 @@ public class UserLink implements EventListenerProvider {
 
   private void linkPlayerToUser(String playerID, String userID, RealmModel realm) {
     try {
-      String userIDFromDB = requestSender.getUserIdByPlayerID(playerID);
+      String userIDFromDB = requestSender.getUserIdByPlayerID(playerID, true);
 
       if (userIDFromDB == null || !userID.equals(userIDFromDB)) {
         requestSender.addPlayerToTable(playerID, userID);

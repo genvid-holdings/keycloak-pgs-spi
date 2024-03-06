@@ -3,7 +3,6 @@ package com.genvid.keycloak.auth.pgs;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import javax.ws.rs.core.MultivaluedMap;
 
@@ -85,14 +84,8 @@ public class PGSAuthenticator implements Authenticator {
 
       KeycloakSession session = context.getSession();
       RealmModel realm = context.getRealm();
-      AtomicReference<String> userIdWrapper = new AtomicReference<>();
 
-      Runnable getUserOperation = () -> {
-        userIdWrapper.set(requestSender.getUserIdByPlayerID(playerID));
-      };
-      requestSender.logOperationWithDuration(getUserOperation, "getUserFromDynamoDB");
-
-      String userId = userIdWrapper.get();
+      String userId = requestSender.getUserIdByPlayerID(playerID, true);
       if (userId == null || userId == "") {
         LOG.debugf("PlayerID is not linked %s", playerID);
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
@@ -100,18 +93,7 @@ public class PGSAuthenticator implements Authenticator {
       }
 
       DatastoreProvider p = ((DatastoreProvider) session.getProvider(DatastoreProvider.class));
-      AtomicReference<UserModel> existingUserWrapper = new AtomicReference<>();
-
-      Runnable getUserbyIdOperation = () -> {
-        try {
-          existingUserWrapper.set(p.users().getUserById(realm, userId));
-        } catch (Exception e) {
-          LOG.errorf("Exception while getting a user from keycloak %s", e.getMessage());
-          context.failure(AuthenticationFlowError.UNKNOWN_USER);
-        }
-      };
-      requestSender.logOperationWithDuration(getUserbyIdOperation, "getUserbyIdFromKeycloak");
-      UserModel existingUser = existingUserWrapper.get();
+      UserModel existingUser = p.users().getUserById(realm, userId);
       if (existingUser == null) {
         LOG.warnf("Keycloak and DynamoDB diverged! User %s is unknown for playerid %s", userId, playerID);
         context.failure(AuthenticationFlowError.UNKNOWN_USER);

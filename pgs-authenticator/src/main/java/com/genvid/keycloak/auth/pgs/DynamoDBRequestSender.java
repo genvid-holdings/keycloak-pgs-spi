@@ -8,7 +8,6 @@ import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 import org.jboss.logging.Logger;
 
@@ -52,21 +51,16 @@ public class DynamoDBRequestSender {
             TableSchema<PlayerItem> tableSchema = TableSchema.fromBean(PlayerItem.class);
             playersTable = dynamoDbClientEnhanced.table(playerDBName, tableSchema);
             // Added to avoid spike on 1st call after deployment.
-            getUserIdByPlayerID(fakePlayerID);
+            getUserIdByPlayerID(fakePlayerID, false);
           }
         }
       }
 
       if (intervalSeconds > 0) {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
-        AtomicReference<String> userIdWrapper = new AtomicReference<>();
-
-        Runnable getUserOperation = () -> {
-          userIdWrapper.set(getUserIdByPlayerID(fakePlayerID));
-        };
 
         executor.scheduleAtFixedRate(() -> {
-          logOperationWithDuration(getUserOperation, "getFakeUserFromDynamoDB");
+          getUserIdByPlayerID(fakePlayerID, true);
         }, 0, generateRandomDelay(), TimeUnit.SECONDS);
       }
     } catch (Exception e) {
@@ -80,8 +74,10 @@ public class DynamoDBRequestSender {
     return (long) (intervalSeconds * (0.5 + random.nextDouble()));
   }
 
-  public String getUserIdByPlayerID(String playerID) {
+  public String getUserIdByPlayerID(String playerID, boolean loglatency) {
     try {
+      Instant start = Instant.now();
+
       PlayerItem keyItem = new PlayerItem();
 
       keyItem.setPlayerID(playerID);
@@ -92,7 +88,17 @@ public class DynamoDBRequestSender {
           .key(item -> item.partitionValue(playerID).sortValue(playerID)).build();
 
       PlayerItem itemEnhanced = playersTable.getItem(request);
-
+      Duration duration = Duration.between(start, Instant.now());
+      if (loglatency) {
+        String operationName = "getUserFromDynamoDB";
+        if (duration.toMillis() > 800) {
+          LOG.infof("%s Operation Long '%s' took %d milliseconds", callerName, operationName, duration.toMillis());
+        } else if (duration.toMillis() < 50) {
+          LOG.infof("%s Operation Short '%s' took %d milliseconds", callerName, operationName, duration.toMillis());
+        } else {
+          LOG.infof("%s Operation Medium '%s' took %d milliseconds", callerName, operationName, duration.toMillis());
+        }
+      }
       if (itemEnhanced != null) {
         return itemEnhanced.userID;
       }
@@ -138,23 +144,6 @@ public class DynamoDBRequestSender {
       return false;
     }
     return true;
-  }
-
-  public void logOperationWithDuration(Runnable operation, String operationName) {
-    Instant start = Instant.now();
-
-    operation.run();
-
-    Instant end = Instant.now();
-    Duration duration = Duration.between(start, end);
-
-    if (duration.toMillis() > 800) {
-      LOG.infof("%s Operation Long '%s' took %d milliseconds", callerName, operationName, duration.toMillis());
-    } else if (duration.toMillis() < 50) {
-      LOG.infof("%s Operation Short '%s' took %d milliseconds", callerName, operationName, duration.toMillis());
-    } else {
-      LOG.infof("%s Operation Medium '%s' took %d milliseconds", callerName, operationName, duration.toMillis());
-    }
   }
 
   @DynamoDbBean
