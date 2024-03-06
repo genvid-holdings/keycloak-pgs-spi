@@ -64,7 +64,7 @@ public class DynamoDBRequestSender {
         }, 0, generateRandomDelay(), TimeUnit.SECONDS);
       }
     } catch (Exception e) {
-      LOG.errorf("Failed to start dynamodb for %, error ", callerName, e.getMessage());
+      LOG.errorf("Failed to start dynamodb for %s, error %s", callerName, e.getMessage());
     }
   }
 
