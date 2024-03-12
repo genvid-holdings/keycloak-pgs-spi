@@ -41,10 +41,10 @@ public class NameNullifier implements EventListenerProvider {
       return;
     }
 
-    if  (isFirstNameSet(user)) {
-    user.setFirstName("");
-    LOG.infof("Set first name for user %s on event %s", user.getId(), event.getType());
-    } 
+    if (isFirstNameSet(user)) {
+        LOG.infof("Set first name for user %s on event %s", user.getId(), event.getType());
+        user.setFirstName("");        
+    }
 
     if (isLastNameSet(user)) {
       LOG.infof("Set last name for user %s on event %s", user.getId(), event.getType());
