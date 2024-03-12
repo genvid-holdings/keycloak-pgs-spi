@@ -23,6 +23,7 @@
         <module>pgs-authenticator</module>
         <module>user-link</module>
         <module>pgs-resource</module>
+        <module>name-nullifier</module>
     </modules>
     
     <properties>

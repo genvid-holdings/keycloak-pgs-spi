@@ -1,0 +1,72 @@
+<project
+    xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+>
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>genvid</groupId>
+    <artifactId>name-nullifier</artifactId>
+    <version>0.2.42</version>
+    <name>NameNullifier</name>
+    <description>Sets first and last name of new users to empty</description>
+    <url>https://bitbucket.org/genvidtech/keycloak-pgs-spi/src/main/user-link</url>
+
+   <parent>
+        <groupId>com.genvid.keycloak</groupId>
+        <artifactId>pgs-spis</artifactId>
+        <version>0.2.42</version>
+    </parent>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <java.version>17</java.version>
+        <keycloak.version>21.0.1</keycloak.version>
+        <aws.java.sdk.version>2.3.7</aws.java.sdk.version>
+    </properties>
+
+    <build>
+        <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.1</version>
+                    <configuration>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
+                    </configuration>
+                </plugin>
+            </plugins>
+    </build>
+
+    <dependencies>        
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-core</artifactId>
+            <version>${keycloak.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-services</artifactId>
+            <version>${keycloak.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-server-spi</artifactId>
+            <version>${keycloak.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-server-spi-private</artifactId>
+            <version>${keycloak.version}</version>
+        </dependency>
+            
+      <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-services</artifactId>
+            <version>21.0.1</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+</project>

@@ -12,11 +12,6 @@ import org.keycloak.models.UserModel;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.storage.DatastoreProvider;
 
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbPartitionKey;
-import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbSortKey;
-
 import com.genvid.keycloak.auth.pgs.DynamoDBRequestSender;
 
 public class UserLink implements EventListenerProvider {
@@ -30,40 +25,6 @@ public class UserLink implements EventListenerProvider {
   public UserLink(KeycloakSession session, DynamoDBRequestSender requestSender) {
     this.session = session;
     this.requestSender = requestSender;
-  }
-
-  @DynamoDbBean
-  public static class PlayerItem {
-    private String playerID;
-    private String gamePlayerID;
-    private String userID;
-
-    @DynamoDbPartitionKey
-    public String getPlayerID() {
-      return playerID;
-    }
-
-    public void setPlayerID(String playerID) {
-      this.playerID = playerID;
-    }
-
-    @DynamoDbSortKey
-    public String getGamePlayerID() {
-      return gamePlayerID;
-    }
-
-    public void setGamePlayerID(String gamePlayerID) {
-      this.gamePlayerID = gamePlayerID;
-    }
-
-    @DynamoDbAttribute("userID")
-    public String getUserID() {
-      return userID;
-    }
-
-    public void setUserID(String userID) {
-      this.userID = userID;
-    }
   }
 
   @Override
