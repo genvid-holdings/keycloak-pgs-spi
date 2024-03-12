@@ -4,7 +4,6 @@ package com.genvid.keycloak.events.nameNullifier;
 import org.jboss.logging.Logger;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventListenerProvider;
-import org.keycloak.events.EventListenerTransaction;
 import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.models.KeycloakSession;
@@ -42,10 +41,10 @@ public class NameNullifier implements EventListenerProvider {
     }
 
     if (isFirstNameSet(user)) {
-        LOG.infof("Set first name for user %s on event %s", user.getId(), event.getType());
-        user.setFirstName("");        
+      LOG.infof("Set first name for user %s on event %s", user.getId(), event.getType());
+      user.setFirstName("");        
     }
-
+    
     if (isLastNameSet(user)) {
       LOG.infof("Set last name for user %s on event %s", user.getId(), event.getType());
       user.setLastName("");
