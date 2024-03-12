@@ -34,9 +34,8 @@ public class DynamoDBRequestSender {
   private long intervalSeconds = 0;
   private String callerName;
 
-  public DynamoDBRequestSender(String callerName, long intervalSeconds) {
+  public DynamoDBRequestSender(String callerName) {
     this.callerName = callerName;
-    this.intervalSeconds = intervalSeconds;
   }
 
   public void start() {

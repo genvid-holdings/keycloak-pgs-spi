@@ -167,7 +167,7 @@ public class PGSProxyResource {
           errorDescription = "Request authentication failure.; ";
           status = Response.Status.FORBIDDEN;
         } else {
-          DynamoDBRequestSender requestSender = new DynamoDBRequestSender("UserUnlink", 0);
+          DynamoDBRequestSender requestSender = new DynamoDBRequestSender("UserUnlink");
           boolean unlinkSuccess = requestSender.removePlayerFromTable(pgsPlayerId);
           if (!unlinkSuccess) {
             errorDescription += "DynamoDB operation failure";
