@@ -57,12 +57,13 @@ definitions:
           - git clone git@bitbucket.org:genvidtech/tnr-keycloak-server.git
           - mvn package
           - >
-            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator*;
+            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator* tnr-keycloak-server/providers/name-nullifier*;
             cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-resource/target/pgs-resource-$VERSION.jar tnr-keycloak-server/providers;
             cp playerid-saver/target/playerid-saver-$VERSION.jar tnr-keycloak-server/providers;
             cp token-authenticator/target/token-authenticator-$VERSION.jar tnr-keycloak-server/providers;
+            cp name-nullifier/target/name-nullifier-$VERSION.jar tnr-keycloak-server/providers;
           - >
             cd tnr-keycloak-server;
             git add providers/;
@@ -90,12 +91,13 @@ definitions:
             cd ../;
           - mvn package
           - >
-            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator*;;
+            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator* tnr-keycloak-server/providers/name-nullifier*;
             cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-resource/target/pgs-resource-$VERSION.jar tnr-keycloak-server/providers;
             cp playerid-saver/target/playerid-saver-$VERSION.jar tnr-keycloak-server/providers;
             cp token-authenticator/target/token-authenticator-$VERSION.jar tnr-keycloak-server/providers;
+            cp name-nullifier/target/name-nullifier-$VERSION.jar tnr-keycloak-server/providers;
           - >
             cd tnr-keycloak-server;
             git add providers/;
@@ -126,12 +128,13 @@ definitions:
             cd ../;
           - mvn package
           - >
-            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/playerid-saver* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator*;
+            rm -f tnr-keycloak-server/providers/user-link* tnr-keycloak-server/providers/pgs-authenticator* tnr-keycloak-server/providers/pgs-resource* tnr-keycloak-server/providers/token-authenticator* tnr-keycloak-server/providers/name-nullifier*;
             cp user-link/target/user-link-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-authenticator/target/pgs-authenticator-$VERSION.jar tnr-keycloak-server/providers;
             cp pgs-resource/target/pgs-resource-$VERSION.jar tnr-keycloak-server/providers;
             cp playerid-saver/target/playerid-saver-$VERSION.jar tnr-keycloak-server/providers;
             cp token-authenticator/target/token-authenticator-$VERSION.jar tnr-keycloak-server/providers;
+            cp name-nullifier/target/name-nullifier-$VERSION.jar tnr-keycloak-server/providers;
           - >
             cd tnr-keycloak-server;
             git add providers/;
