@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
     <artifactId>user-link</artifactId>
-    <version>0.2.42</version>
+    <version>0.2.43</version>
     <name>PGSUserLink</name>
     <description>Link a PGS playerID to a keycloak user</description>
     <url>https://bitbucket.org/genvidtech/keycloak-pgs-spi/src/main/user-link</url>
@@ -14,7 +14,7 @@
    <parent>
         <groupId>com.genvid.keycloak</groupId>
         <artifactId>pgs-spis</artifactId>
-        <version>0.2.42</version>
+        <version>0.2.43</version>
     </parent>
 
     <repositories>
@@ -110,7 +110,7 @@
         <dependency>        
                 <groupId>genvid</groupId>
                 <artifactId>pgs-authenticator</artifactId>
-                <version>0.2.42</version>
+                <version>0.2.43</version>
         </dependency>        
         <!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-dynamodb -->
         <dependency>
