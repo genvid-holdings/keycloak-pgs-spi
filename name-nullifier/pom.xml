@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>genvid</groupId>
     <artifactId>name-nullifier</artifactId>
-    <version>0.2.44</version>
+    <version>0.2.45</version>
     <name>NameNullifier</name>
     <description>Sets first and last name of new users to empty</description>
     <url>https://bitbucket.org/genvidtech/keycloak-pgs-spi/src/main/name-nullifier</url>
@@ -14,7 +14,7 @@
    <parent>
         <groupId>com.genvid.keycloak</groupId>
         <artifactId>pgs-spis</artifactId>
-        <version>0.2.44</version>
+        <version>0.2.45</version>
     </parent>
 
     <properties>
