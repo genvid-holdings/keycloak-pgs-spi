@@ -80,17 +80,29 @@ public class PGSAuthenticator implements Authenticator {
       KeycloakSession session = context.getSession();
       ClientModel client = session.getContext().getClient();
       String clientIDKeycloak = client.getClientId();
+      String userId = requestSender.getUserIdByPlayerID(playerID, true);
 
       if (authError.isPresent()) {
-        LOG.errorf("Code exchange did not succeed. Aborting PGS login. PlayerID: %s. ClientIDKeycloak: %s", playerID,
-            clientIDKeycloak);
+        LOG.errorf("Code exchange did not succeed. Aborting PGS login. PlayerID: %s, ClientIDKeycloak: %s, userID %s",
+            playerID,
+            clientIDKeycloak, userId);
+        if (userId == null) {
+          LOG.infof("userId is null for the failed code exchange %s", playerID);
+        } else {
+          LOG.infof("userId is not null for the failed code exchange %s %s", playerID, userId);
+        }
         context.attempted();
         return;
+      } else {
+        if (userId == null) {
+          LOG.infof("userId is null for the successfull code exchange %s", playerID);
+        } else {
+          LOG.infof("userId is not null for the successfull code exchange %s %s", playerID, userId);
+        }
       }
 
       RealmModel realm = context.getRealm();
 
-      String userId = requestSender.getUserIdByPlayerID(playerID, true);
       if (userId == null || userId == "") {
         LOG.debugf("PlayerID is not linked %s", playerID);
         context.failure(AuthenticationFlowError.UNKNOWN_USER);
