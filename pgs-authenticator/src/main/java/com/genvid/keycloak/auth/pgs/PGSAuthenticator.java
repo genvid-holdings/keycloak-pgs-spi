@@ -76,13 +76,18 @@ public class PGSAuthenticator implements Authenticator {
       Optional<AuthenticationFlowError> authError = exchangeAuthCode(authcode,
           player, context);
 
+      // TEMP code for more logging
+      KeycloakSession session = context.getSession();
+      ClientModel client = session.getContext().getClient();
+      String clientIDKeycloak = client.getClientId();
+
       if (authError.isPresent()) {
-        LOG.error("Code exchange did not succeed. Aborting PGS login.");
+        LOG.errorf("Code exchange did not succeed. Aborting PGS login. PlayerID: %s. ClientIDKeycloak: %s", playerID,
+            clientIDKeycloak);
         context.attempted();
         return;
       }
 
-      KeycloakSession session = context.getSession();
       RealmModel realm = context.getRealm();
 
       String userId = requestSender.getUserIdByPlayerID(playerID, true);
